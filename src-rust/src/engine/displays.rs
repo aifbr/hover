@@ -213,7 +213,7 @@ pub(super) fn select_relative(
             );
             let reference = match reference {
                 Some(id) if displays.iter().any(|d| d.id == id) => id,
-                Some(_) => bail!("The display Hover was using has disconnected"),
+                Some(_) => bail!("The display AteliÃª was using has disconnected"),
                 None => select(displays, TargetDisplay::Widget)?.id,
             };
             displays

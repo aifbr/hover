@@ -820,17 +820,17 @@ impl Permissions {
         }
         if supports.platform == "windows" {
             return if !self.monitor {
-                "The input monitor that pauses Hover when you move the mouse or type is not running. Restart Hover."
+                "The input monitor that pauses AteliÃª when you move the mouse or type is not running. Restart AteliÃª."
             } else {
                 "Bring the window you want to control to the front, then try again."
             };
         }
         if !self.accessibility {
-            "Open Desktop setup to allow Accessibility for this copy of Hover."
+            "Open Desktop setup to allow Accessibility for this copy of AteliÃª."
         } else if !self.monitor_allowed && !self.monitor {
-            "Open Desktop setup to allow Input Monitoring for this copy of Hover."
+            "Open Desktop setup to allow Input Monitoring for this copy of AteliÃª."
         } else {
-            "Desktop control is reconnecting. Restart Hover if the input monitor stays offline."
+            "Desktop control is reconnecting. Restart AteliÃª if the input monitor stays offline."
         }
     }
 }

@@ -544,7 +544,7 @@ fn tab_snapshot(device: &dyn DesktopDriver, window: &WindowInfo) -> Result<BTree
     let tabs: BTreeSet<_> = ids.iter().copied().collect();
     ensure!(
         !ids.is_empty() && tabs.len() == ids.len() && !tabs.contains(&0),
-        "Hover couldn’t verify the browser tab identities"
+        "AteliÃª couldn’t verify the browser tab identities"
     );
     Ok(tabs)
 }
@@ -633,7 +633,7 @@ impl Run<'_> {
             {
                 ensure!(
                     engine.device.permissions().accessibility,
-                    "Allow Accessibility for Hover to read the browser's links."
+                    "Allow Accessibility for AteliÃª to read the browser's links."
                 );
             }
             if let Some(chat) = self.chat.filter(|_| self.origin == Origin::Voice) {
@@ -675,7 +675,7 @@ impl Run<'_> {
                 bail!("The requested display has no visible browser window with the source feed.");
             }
             bail!(
-                "Bring the source page to the front in your browser so Hover can read its links."
+                "Bring the source page to the front in your browser so AteliÃª can read its links."
             );
         };
         if let Some(chat) = self.chat {
@@ -690,7 +690,7 @@ impl Run<'_> {
         );
         engine.event("desktop", json!({"req_id":self.id,"mode":self.mode}));
         let source = web_url(&page.document).context(
-            "Hover couldn’t read the active web page’s address. Wait for it to load and try again.",
+            "AteliÃª couldn’t read the active web page’s address. Wait for it to load and try again.",
         )?;
         c.p.require_network()?;
         let links = page.links.take().context(
@@ -766,7 +766,7 @@ impl Run<'_> {
         }
         ensure!(
             destination == Destination::Window || page.tabs > 0,
-            "Hover couldn’t verify the current browser’s tab strip."
+            "AteliÃª couldn’t verify the current browser’s tab strip."
         );
         ensure!(
             std::env::var_os("REFLEXDESK_TARGET_PID").is_none(),

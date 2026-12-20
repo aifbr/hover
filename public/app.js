@@ -360,7 +360,7 @@ function renderFeed() {
               ? `<div class="feed-actions"><button type="button" class="soft feed-btn" data-open-tab="${safe(item.tab)}">Open ${safe(item.tab)}</button></div>`
               : ''
           const speaker = item.speech
-            ? ` role="group" aria-label="${item.kind === 'user' ? 'Your voice' : 'Hover reply'}"`
+            ? ` role="group" aria-label="${item.kind === 'user' ? 'Your voice' : 'AteliÃª reply'}"`
             : ''
           let text
           if (item.kind === 'assistant') {
@@ -458,7 +458,7 @@ function speechInFeed(event) {
 }
 const desktopReady = () => desktopAccess(state.permissions).ready
 const revealButton =
-  '<button type="button" class="soft" data-action="reveal-app" title="Select the running copy in Finder">Show Hover</button>'
+  '<button type="button" class="soft" data-action="reveal-app" title="Select the running copy in Finder">Show AteliÃª</button>'
 function permissionButtons(steps) {
   return steps
     .map(

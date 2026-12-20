@@ -42,15 +42,15 @@ export function accessPrompt(state, issue = '', setup = false) {
       reveal,
       label: 'Check ' + steps[0][1],
       hint: reveal
-        ? 'Already on? Remove the old Hover entry, then add this copy.'
-        : 'Allow access in system settings. Hover will check again automatically.',
+        ? 'Already on? Remove the old AteliÃª entry, then add this copy.'
+        : 'Allow access in system settings. AteliÃª will check again automatically.',
     }
   }
   if (desktop && access.reconnecting && (setup || !focus || focus === 'Input Monitoring'))
     return {
       steps,
       label: 'Reconnecting input',
-      hint: 'Access is on. Restart Hover if the input monitor stays offline.',
+      hint: 'Access is on. Restart AteliÃª if the input monitor stays offline.',
     }
   return { steps, label: '', hint: 'Desktop control is ready.' }
 }

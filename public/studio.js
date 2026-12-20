@@ -18,11 +18,11 @@ function layer(ctx, item, w, h) {
   ctx.shadowBlur = 8
   ctx.shadowColor = '#0009'
   if (kind === 'text') {
-    ctx.font = '700 68px Geist, sans-serif'
+    ctx.font = '600 68px "IBM Plex Sans", sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = '#fff'
-    ctx.strokeStyle = '#14121ec9'
+    ctx.strokeStyle = '#1a1916c9'
     ctx.strokeText(text, 0, 0, (w / u) * 0.91)
     ctx.fillText(text, 0, 0, (w / u) * 0.91)
   } else if (kind === 'circle') {
@@ -36,7 +36,7 @@ function layer(ctx, item, w, h) {
     ctx.fill()
     ctx.beginPath()
     ctx.arc(0, -38, 8, 0, Math.PI * 2)
-    ctx.fillStyle = '#16171a'
+    ctx.fillStyle = '#1a1916'
     ctx.fill()
   }
   ctx.restore()
@@ -78,7 +78,7 @@ export function studio({ send, notify, protect, ask }) {
       canvas.height = h
     }
     ctx.save()
-    ctx.fillStyle = '#141923'
+    ctx.fillStyle = '#1e1c19'
     ctx.fillRect(0, 0, w, h)
     if (base) {
       const n = (k) => (grade[k] || 0) / 100
@@ -102,7 +102,7 @@ export function studio({ send, notify, protect, ask }) {
         ctx.putImageData(pic, 0, 0)
       }
       if (n('warmth')) {
-        ctx.fillStyle = n('warmth') > 0 ? '#ff9b22' : '#379aff'
+        ctx.fillStyle = n('warmth') > 0 ? '#ff9b22' : '#d9885d'
         ctx.globalAlpha = Math.abs(n('warmth')) * 0.42
         ctx.fillRect(0, 0, w, h)
         ctx.globalAlpha = 1

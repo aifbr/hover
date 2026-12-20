@@ -174,7 +174,7 @@ async fn read_page(http: &Client, url: &Url) -> Option<Value> {
             .header("Accept-Language", "en-US,en;q=0.7")
             .header(
                 "User-Agent",
-                concat!("Hover/", env!("CARGO_PKG_VERSION"), " (desktop search)"),
+                concat!("Atelie/", env!("CARGO_PKG_VERSION"), " (desktop search)"),
             )
             .send()
             .await

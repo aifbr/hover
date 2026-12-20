@@ -297,12 +297,12 @@ pub trait DesktopDriver: Send + Sync + 'static {
             .filter(|page| page.window.pid == window.pid && page.window.id == window.id)
             .ok_or_else(|| {
                 anyhow::anyhow!(
-                    "Bring the browser window where Hover opened those tabs to the front."
+                    "Bring the browser window where AteliÃª opened those tabs to the front."
                 )
             })?;
         ensure!(
             page.has_tab_ids(),
-            "Hover couldn’t verify the browser tab identities"
+            "AteliÃª couldn’t verify the browser tab identities"
         );
         Ok(page.tab_ids)
     }

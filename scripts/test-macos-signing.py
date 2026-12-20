@@ -69,5 +69,5 @@ with tempfile.TemporaryDirectory(prefix="hover-identity-test-") as temp:
     require(test.returncode != 0 and b"Refusing ad hoc" in test.stderr, "Ad hoc downgrade was allowed.")
     del env["HOVER_SIGN_IDENTITY"]
     test = subprocess.run(args, env=env, capture_output=True)
-    require(test.returncode != 0 and b"pinned Hover key" in test.stderr, "Invalid pin accepted.")
+    require(test.returncode != 0 and b"pinned AteliÃª key" in test.stderr, "Invalid pin accepted.")
     print("PASS: migration, upgrade, rollback, downgrade guard, signer, bundle ID and tamper checks.")

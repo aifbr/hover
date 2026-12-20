@@ -236,7 +236,7 @@ const fixtures = () => {
         fire('settings', state)
       }
       if (op === 'client_command')
-        return { command: '/Applications/Hover.app/Contents/MacOS/reflexdesk', args: ['mcp'] }
+        return { command: '/Applications/Atelie.app/Contents/MacOS/reflexdesk', args: ['mcp'] }
       if (op === 'bridge') {
         if (data.enabled) access = data.access
         if (data.enabled != null) bridge = data.enabled
@@ -989,7 +989,7 @@ const run = async (engine) => {
         for (const format of ['desktop', 'editor', 'toml', 'command']) {
           await page.selectOption('#format-choice', format)
           const config = await page.inputValue('#config-text')
-          assert.match(config, /Hover.app/)
+          assert.match(config, /Atelie.app/)
           assert.doesNotMatch(config, /mock-session|[Tt]oken|17213/)
           if (format === 'desktop') {
             assert.deepEqual(JSON.parse(config).mcpServers.reflexdesk.args, ['mcp'])
@@ -1619,7 +1619,7 @@ const run = async (engine) => {
           lab.fire('settings', lab.state)
         })
         assert.equal(await page.locator('#widget-banner [data-perm]').count(), 0)
-        assert.match(await page.innerText('#widget-banner'), /Restart Hover/)
+        assert.match(await page.innerText('#widget-banner'), /Restart AteliÃª/)
         assert.equal(await page.innerText('.status'), 'Reconnecting input')
         await snap('widget-reconnecting')
         await page.evaluate(() => {

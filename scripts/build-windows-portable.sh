@@ -68,10 +68,10 @@ fi
 "${build[@]}"
 cd "$stage"
 bin="$CARGO_TARGET_DIR/$target/release"
-cp "$bin/reflexdesk.exe" Hover.exe
+cp "$bin/reflexdesk.exe" Atelie.exe
 cp "$bin/WebView2Loader.dll" .
-"$prefix-strip" --strip-all Hover.exe
-"$prefix-objdump" -p Hover.exe > imports.txt
+"$prefix-strip" --strip-all Atelie.exe
+"$prefix-objdump" -p Atelie.exe > imports.txt
 grep -q 'WebView2Loader.dll' imports.txt
 if grep -Ei 'DLL Name: (libgcc|libwinpthread|libstdc|libunwind)' imports.txt; then
   echo 'Missing runtime dependencies' >&2
@@ -80,7 +80,7 @@ fi
 python3 - "$arch" <<'PY'
 import os, pathlib, struct, sys
 machine = {'x64': 0x8664, 'arm64': 0xaa64}[sys.argv[1]]
-for name in ("Hover.exe", "WebView2Loader.dll"):
+for name in ("Atelie.exe", "WebView2Loader.dll"):
     data = pathlib.Path(name).read_bytes()
     off = struct.unpack_from("<I", data, 60)[0]
     if data[off:off+6] != b"PE\0\0" + struct.pack("<H", machine):
@@ -91,10 +91,10 @@ for name in ("Hover.exe", "WebView2Loader.dll"):
         if any(text.encode(enc) in data for enc in ("utf-8","utf-16-le")):
             raise SystemExit("Non-neutral build")
 PY
-file="Hover-Windows-$arch.zip"
-zip -q -X "$file" Hover.exe WebView2Loader.dll
+file="Atelie-Windows-$arch.zip"
+zip -q -X "$file" Atelie.exe WebView2Loader.dll
 unzip -q "$file" -d readback
-cmp Hover.exe readback/Hover.exe
+cmp Atelie.exe readback/Atelie.exe
 cmp WebView2Loader.dll readback/WebView2Loader.dll
 mkdir -p "$root/release"
 if test -e "$root/release/$file"; then

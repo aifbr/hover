@@ -74,7 +74,7 @@ async fn read_html(client: &Client, url: reqwest::Url) -> Option<String> {
         .header(
             reqwest::header::USER_AGENT,
             concat!(
-                "Hover/",
+                "Atelie/",
                 env!("CARGO_PKG_VERSION"),
                 " (public product search)"
             ),

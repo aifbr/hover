@@ -16,9 +16,9 @@ const packages = [
   'punycode.js',
   'uc.micro',
   '@phosphor-icons/core',
-  '@fontsource-variable/geist',
-  '@fontsource-variable/geist-mono',
-  '@fontsource-variable/newsreader',
+  '@fontsource-variable/playfair-display',
+  '@fontsource/ibm-plex-sans',
+  '@fontsource/ibm-plex-mono',
 ]
 
 export function notices() {

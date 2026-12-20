@@ -4,5 +4,6 @@
 <key>NSMicrophoneUsageDescription</key><string>Use the microphone when you start a voice session.</string>
 <key>NSScreenCaptureUsageDescription</key><string>Inspect the active target window for a desktop task you request.</string>
 <key>NSAppleEventsUsageDescription</key><string>Adjust system appearance preferences when you request dark or light mode.</string>
+<key>CFBundleDisplayName</key><string>AteliÃª</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

@@ -22,9 +22,9 @@
   },
   "dependencies": {
     "@fishaudio/agent-client": "1.2.1",
-    "@fontsource-variable/geist": "5.3.1",
-    "@fontsource-variable/geist-mono": "5.3.1",
-    "@fontsource-variable/newsreader": "5.3.1",
+    "@fontsource-variable/playfair-display": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
     "@phosphor-icons/core": "2.1.1",
     "@tauri-apps/api": "2.13.0",
     "diff": "9.0.0",

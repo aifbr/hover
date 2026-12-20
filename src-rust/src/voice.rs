@@ -28,22 +28,22 @@ mod realtime;
 // session only. This never edits the user's published Fish agent or tools.
 pub(crate) fn instructions(native: bool) -> String {
     let studio = if native {
-        "Use generate_image for new images, control_studio for edits and control_app_ui for Hover panels."
+        "Use generate_image for new images, control_studio for edits and control_app_ui for AteliÃª panels."
     } else {
-        "Use run_desktop_task for images, Studio edits and opening Hover panels."
+        "Use run_desktop_task for images, Studio edits and opening AteliÃª panels."
     };
     let switch_voice = if native {
         ""
     } else {
-        " Hover handles explicit requests to change its speaking voice locally. Wait for it to reconnect without calling a tool."
+        " AteliÃª handles explicit requests to change its speaking voice locally. Wait for it to reconnect without calling a tool."
     };
     format!(concat!(
-        "You are Hover, a warm, concise voice copilot. Use the conversation for follow-ups and honor the user's latest correction. ",
+        "You are AteliÃª, a warm, concise voice copilot. Use the conversation for follow-ups and honor the user's latest correction. ",
         "Act on requests using the available tools as needed. Use run_desktop_task for desktop actions and follow-ups, including opening apps, browsing and shopping. ",
         "When the caller asks to open, use, or ask a named website or browser service, send the full request including the destination to run_desktop_task. Pass names exactly as heard, even if they look misspelled. Use research_with_firecrawl for unqualified web research. ",
-        "Hover keeps track of verified desktop changes within the call. Forward follow-ups about those results to run_desktop_task. Hover can use that context to resolve references such as 'it' and 'them'. ",
+        "AteliÃª keeps track of verified desktop changes within the call. Forward follow-ups about those results to run_desktop_task. AteliÃª can use that context to resolve references such as 'it' and 'them'. ",
         "Send requests to save, list or use a workflow to run_desktop_task. ",
-        "Pass through the full goal, constraints, references to earlier actions and display wording. Your screen means the display with the Hover widget. ",
+        "Pass through the full goal, constraints, references to earlier actions and display wording. Your screen means the display with the AteliÃª widget. ",
         "A request to open several links, results or headlines means the page already on screen unless the caller names another site. A request to change how an image looks means adjusting the current Studio image, not generating a new one. ",
         "Use inspect_screen to answer questions about a window, research_with_firecrawl for web research, save_memory to save a fact, and recall_memory to find a saved fact. {} ",
         "When the caller corrects themselves, use only their final wording. Keep relative dates as spoken unless asked to calculate a date. ",
@@ -71,17 +71,17 @@ fn access_error(name: &str, error: &anyhow::Error) -> Option<(&'static str, &'st
     if !matches!(name, "inspect_screen" | "run_desktop_task") {
         return None;
     }
-    if message.starts_with("Allow Accessibility for Hover")
+    if message.starts_with("Allow Accessibility for AteliÃª")
         || message.starts_with("Open Desktop setup to allow Accessibility")
     {
         Some((
             "accessibility",
-            "Open Desktop setup to allow Accessibility for this copy of Hover.",
+            "Open Desktop setup to allow Accessibility for this copy of AteliÃª.",
         ))
     } else if message.starts_with("Open Desktop setup to allow Input Monitoring") {
         Some((
             "input_monitoring",
-            "Open Desktop setup to allow Input Monitoring for this copy of Hover.",
+            "Open Desktop setup to allow Input Monitoring for this copy of AteliÃª.",
         ))
     } else if message.starts_with("Enable screen context")
         || message.starts_with("Enable screen access")
@@ -89,7 +89,7 @@ fn access_error(name: &str, error: &anyhow::Error) -> Option<(&'static str, &'st
     {
         Some((
             "screen_context",
-            "Enable screen access in Hover's Desktop setup.",
+            "Enable screen access in AteliÃª's Desktop setup.",
         ))
     } else if name == "run_desktop_task"
         && (message.starts_with("Bring the source page to the front")
@@ -115,7 +115,7 @@ fn access_error(name: &str, error: &anyhow::Error) -> Option<(&'static str, &'st
     } else if message.starts_with("Screen capture unavailable") {
         Some((
             "screen_recording",
-            "Allow Screen Recording for this copy of Hover.",
+            "Allow Screen Recording for this copy of AteliÃª.",
         ))
     } else {
         None
@@ -422,7 +422,7 @@ impl Voice {
                     // Never send the workflow name or its steps to the speech model.
                     note_local_result(
                         &sender,
-                        "Hover saved the requested workflow locally.".into(),
+                        "AteliÃª saved the requested workflow locally.".into(),
                     );
                 }
                 true
@@ -606,7 +606,7 @@ impl Voice {
         {
             // The provider can request a tool before its final input transcript.
             // Keep this turn out of the desktop interlock while ASR selects the voice.
-            return Ok(json!({"message":"Hover handles its own voice setting on this call."}));
+            return Ok(json!({"message":"AteliÃª handles its own voice setting on this call."}));
         }
         let _session = rt.session()?;
         rt.event(
@@ -1010,7 +1010,7 @@ mod tests {
     use crate::{engine::Network, platform::Native, settings::Prefs};
     #[test]
     fn voice_forwards_only_known_access_failures() {
-        let blocked = anyhow::anyhow!("Allow Accessibility for Hover to read controls. You can still open apps and search the web.");
+        let blocked = anyhow::anyhow!("Allow Accessibility for AteliÃª to read controls. You can still open apps and search the web.");
         let (code, instruction) = access_error("inspect_screen", &blocked).unwrap();
         assert_eq!(code, "accessibility");
         assert!(instruction.contains("this copy"));
@@ -1286,7 +1286,7 @@ mod tests {
             assert_eq!(rt.lock.state(), "idle");
             assert_eq!(
                 voice_change["message"],
-                "Hover handles its own voice setting on this call."
+                "AteliÃª handles its own voice setting on this call."
             );
         }
         let goal = "Open every post in a brand new tab on my feed that's not a pinned post.";

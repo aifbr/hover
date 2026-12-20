@@ -37,8 +37,8 @@ export const savedMicMissing = (error) =>
 export function micError(error) {
   const text =
     {
-      NotAllowedError: 'Microphone access is off for Hover. Allow Microphone in system settings, then start voice again.',
-      SecurityError: 'Microphone access is off for Hover. Allow Microphone in system settings, then start voice again.',
+      NotAllowedError: 'Microphone access is off for AteliÃª. Allow Microphone in system settings, then start voice again.',
+      SecurityError: 'Microphone access is off for AteliÃª. Allow Microphone in system settings, then start voice again.',
       NotFoundError: 'No microphone was found. Connect one, then start voice again.',
       DevicesNotFoundError: 'No microphone was found. Connect one, then start voice again.',
       OverconstrainedError: 'The selected microphone is not available. Choose another microphone in Connections.',
@@ -69,7 +69,7 @@ export class Conversation {
         // No call timer or provider charges while macOS asks the first time.
         const granted = await this.send('direct_permission', {})
         if (epoch !== this.epoch) return
-        if (granted !== true) throw Error('Allow Microphone access for Hover, then start voice again.')
+        if (granted !== true) throw Error('Allow Microphone access for AteliÃª, then start voice again.')
       }
       const constraints = (device) => ({
         audio: {

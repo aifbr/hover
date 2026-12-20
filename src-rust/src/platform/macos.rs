@@ -170,7 +170,7 @@ impl Native {
         let perms = self.permissions();
         ensure!(
             perms.accessibility || perms.capture,
-            "Allow Accessibility for Hover to read controls. You can still open apps and search the web."
+            "Allow Accessibility for AteliÃª to read controls. You can still open apps and search the web."
         );
         let selected = || match display {
             Some(id) => {
@@ -546,7 +546,7 @@ impl DesktopDriver for Native {
     }
     fn browser_tab_ids(&self, window: &WindowInfo) -> Result<Vec<u64>> {
         decode(unsafe { rd_browser_tab_strip(window.pid as i32, window.id as u32) })
-            .context("Bring the browser window where Hover opened those tabs to the front.")
+            .context("Bring the browser window where AteliÃª opened those tabs to the front.")
     }
     fn open_browser_tab(
         &self,

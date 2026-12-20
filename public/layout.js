@@ -131,7 +131,7 @@ export function widget() {
   <button class="rest-mic" type="button" data-action="rest-mic" aria-label="Talk now">${icon('microphone')}</button>
   <button class="rest-fold" type="button" data-action="fold-rest" aria-label="Minimize to cursor">${icon('x')}</button>
   <div class="welcome-line" hidden>
-    <div><b>How should Hover act?</b><p>Safety asks before sensitive actions. YOLO shares window labels with your model and skips approval, even for purchases.</p></div>
+    <div><b>How should AteliÃª act?</b><p>Safety asks before sensitive actions. YOLO shares window labels with your model and skips approval, even for purchases.</p></div>
     <div><button type="button" data-action="start-yolo">Use YOLO</button><button type="button" data-action="keep-drive">Use Safety</button></div>
   </div>
   <div id="widget-banner" class="widget-banner" hidden></div>
@@ -227,7 +227,7 @@ function session() {
       <div class="voice-channel voice-input"><span>${icon('microphone')}Mic input</span><canvas class="input-wave" aria-hidden="true"></canvas></div>
       <div class="voice-switch"><div class="talk">${mic}${mute}</div>
         ${voiceMenu}<span class="billing" hidden>Billed even on mute</span></div>
-      <div class="voice-channel voice-output"><span>${icon('speaker-high')}Hover output</span><canvas class="output-wave" aria-hidden="true"></canvas></div>
+      <div class="voice-channel voice-output"><span>${icon('speaker-high')}AteliÃª output</span><canvas class="output-wave" aria-hidden="true"></canvas></div>
     </div>
   </div>
   <aside class="voice-tools" aria-labelledby="voice-tools-title">
@@ -369,7 +369,7 @@ function voiceChooser() {
 }
 export function consoleView() {
   return `<div class="desktop">
-  <nav aria-label="Workspace"><div class="logo">${mark}<b>Hover</b></div><div class="nav-items">
+  <nav aria-label="Workspace"><div class="logo">${mark}<b>AteliÃª</b></div><div class="nav-items">
     ${nav('session')}
     ${nav('voice')}
     <div class="nav-group">Tools</div>
@@ -378,7 +378,7 @@ export function consoleView() {
   </nav>
   <article>
     <header class="app-head">
-      <div class="voice-brand">${mark}<b>Hover</b></div>
+      <div class="voice-brand">${mark}<b>AteliÃª</b></div>
       <div class="vessel">${icon('stack-simple')}${select('vessel', executors, 'Active execution model', 'bare')}</div><span class="divider"></span><button class="reflex-link" data-tab="connections" data-destination="planner">${icon('lightning')}<span id="reflex-label"></span></button><span class="push"></span><button class="link float-launch" data-action="widget">${icon('cursor')} Command bar <kbd id="hotkey" aria-hidden="true">⌥ Space</kbd></button>${stop}
       <div class="voice-window-controls">
         <button type="button" data-action="minimize-voice">${icon('minus')}Minimize</button>

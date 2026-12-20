@@ -59,7 +59,7 @@ mod tests {
             ),
             ("Great, close all the tabs now.", "close all the tabs"),
             ("um could you open Notes please?", "open Notes"),
-            ("Hey Hover, please stop", "stop"),
+            ("Hey AteliÃª, please stop", "stop"),
             ("never mind cancel that", "cancel that"),
             (
                 "alright close those tabs you just opened please",
