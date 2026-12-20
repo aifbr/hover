@@ -88,7 +88,7 @@ impl Interaction {
         let id = info["id"]
             .as_str()
             .filter(|s| id_allowed(s))
-            .context("Invalid voice interaction")?;
+            .context("Interação de voz inválida")?;
         Ok(Self {
             provider_id: id.to_owned(),
             exchange: tokio::sync::Mutex::new(()),
@@ -98,39 +98,39 @@ impl Interaction {
 }
 impl Voice {
     pub async fn answer(&self, rt: &Runtime, id: &str, sdp: &str) -> Result<Value> {
-        ensure!(audio_only(sdp), "Expected an audio-only voice offer");
+        ensure!(audio_only(sdp), "Esperava uma oferta de voz só de áudio");
         let (interaction, life) = {
             let state = self.call.lock().unwrap();
             let call = state
                 .as_ref()
                 .filter(|c| c.id == id)
-                .context("Voice session ended")?;
+                .context("A sessão de voz terminou")?;
             (
                 call.rtc
                     .clone()
-                    .context("This session does not use WebRTC")?,
+                    .context("Esta sessão não usa WebRTC")?,
                 call.life.clone(),
             )
         };
         let _exchange = interaction
             .exchange
             .try_lock()
-            .context("Voice is already connecting")?;
-        ensure!(interaction.pipe.get().is_none(), "Audio already connected");
+            .context("A voz já está conectando")?;
+        ensure!(interaction.pipe.get().is_none(), "O áudio já está conectado");
         let url = format!("{ENDPOINT}/{}:webrtc", interaction.provider_id);
         let reply = tokio::select! {biased;
-            _=life.cancelled()=>bail!("Call was cancelled"),
+            _=life.cancelled()=>bail!("A chamada foi cancelada"),
             data=post(rt,&url,json!({"offer_sdp":sdp}))=>data?
         };
         let answer = reply["answer_sdp"]
             .as_str()
             .filter(|s| audio_only(s))
-            .context("Invalid voice answer")?;
+            .context("Resposta de voz inválida")?;
         let mut state = self.call.lock().unwrap();
         let call = state
             .as_mut()
             .filter(|c| c.id == id && c.rtc.as_ref().is_some_and(|r| Arc::ptr_eq(r, &interaction)))
-            .context("Call was cancelled")?;
+            .context("A chamada foi cancelada")?;
         call.ready = true;
         Ok(json!({"sdp":answer}))
     }

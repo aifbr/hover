@@ -10,7 +10,7 @@ export function previews(send, status) {
     const { button, title } = item
     button.dataset.state = phase
     button.title =
-      phase === 'idle' ? 'Preview ' + title : phase === 'waiting' ? 'Cancel preview' : 'Stop preview'
+      phase === 'idle' ? 'Ouvir ' + title : phase === 'waiting' ? 'Cancelar prévia' : 'Parar prévia'
     button.setAttribute('aria-label', button.title)
     button.setAttribute('aria-pressed', String(phase !== 'idle'))
     button.innerHTML = icon(phase === 'waiting' ? 'circle-dashed' : phase === 'playing' ? 'stop' : 'play')
@@ -36,7 +36,7 @@ export function previews(send, status) {
     const title = row.name || row.id
     const item = (playing = { id: crypto.randomUUID(), button, title })
     display(item, 'waiting')
-    status('Preparing ' + title + '…')
+    status('Preparando ' + title + '…')
     try {
       context ||= new AudioContext()
       await context.resume()
@@ -54,7 +54,7 @@ export function previews(send, status) {
         if (playing !== item) return
         const bytes = Uint8Array.from(atob(reply.pcm), (ch) => ch.charCodeAt(0))
         if (!bytes.length || bytes.length % 2 || bytes.length > 384000)
-          throw Error('No audio for this voice.')
+          throw Error('Sem áudio para esta voz.')
         const data = pcm(new Int16Array(bytes.buffer))
         buffer = context.createBuffer(1, data.length, 24000)
         buffer.copyToChannel(data, 0)
@@ -74,7 +74,7 @@ export function previews(send, status) {
       node.start()
       item.node = node
       display(item, 'playing')
-      status('Playing ' + title)
+      status('Tocando ' + title)
     } catch (error) {
       if (playing === item) {
         stop()

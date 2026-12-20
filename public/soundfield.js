@@ -419,9 +419,9 @@ export function soundField(canvas, style, read) {
       const surface = sizeCanvas(canvas, cw, ch)
       if (surface) {
         if (compact) {
-          paintCompactBars(surface.g, surface.w, surface.h, powers, text === 'Speaking')
+          paintCompactBars(surface.g, surface.w, surface.h, powers, text === 'Falando')
         } else {
-          const filamentStyle = style === 'ribbon' ? (text === 'Speaking' ? 'output' : 'input') : style
+          const filamentStyle = style === 'ribbon' ? (text === 'Falando' ? 'output' : 'input') : style
           paintFilaments(
             surface.g,
             surface.w,

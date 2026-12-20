@@ -283,7 +283,7 @@ impl Run<'_> {
         );
         self.log(
             "research",
-            "Searching with Firecrawl",
+            "Pesquisando com o Firecrawl",
             "Firecrawl",
             None,
             None,
@@ -313,8 +313,8 @@ impl Run<'_> {
             self.ready().await?;
             self.log(
                 "research",
-                "Reading sources with Firecrawl",
-                &format!("{} search results", pages.len()),
+                "Lendo fontes com o Firecrawl",
+                &format!("{} resultados de busca", pages.len()),
                 None,
                 None,
                 None,
@@ -346,7 +346,7 @@ impl Run<'_> {
                 let (mut data, expanded) = read?;
                 self.ready().await?;
                 if let Some(v) = rank? {
-                    self.log_vote("Firecrawl", "Checking source relevance", "Decision 2", &v)?;
+                    self.log_vote("Firecrawl", "Conferindo a relevância das fontes", "Decision 2", &v)?;
                     if let Some(index) = ranking::chosen(&v, preview.len()) {
                         if let Some(position) = data
                             .rows
@@ -371,7 +371,7 @@ impl Run<'_> {
         if value["mode"] == "search" || value["mode"] == "scrape" {
             return self.digest(c, goal, value).await;
         }
-        self.log("complete", "Dataset ready", "Firecrawl", None, None, None)?;
+        self.log("complete", "Dados prontos", "Firecrawl", None, None, None)?;
         Ok(value)
     }
 
@@ -382,7 +382,7 @@ impl Run<'_> {
         mut data: Value,
     ) -> Result<Value> {
         let x = data["mode"] == "x";
-        let rows = data["rows"].as_array().context("No results")?;
+        let rows = data["rows"].as_array().context("Nenhum resultado")?;
         let links_only =
             !x && self.origin != Origin::Voice && data["mode"] == "search" && source_list(goal);
         let limit = if links_only {
@@ -411,10 +411,10 @@ impl Run<'_> {
             let label = if x {
                 row["metrics"]
                     .as_str()
-                    .unwrap_or("Post checked")
+                    .unwrap_or("Post conferido")
                     .to_string()
             } else {
-                short(row["title"].as_str().unwrap_or("Source"), 65)
+                short(row["title"].as_str().unwrap_or("Fonte"), 65)
             };
             sources.push(format!("[{n}] {label}\n{url}"));
             let text = row[if x { "text" } else { "summary" }]
@@ -435,10 +435,10 @@ impl Run<'_> {
             };
             evidence.push(json!({"id":n,"label":label,"excerpt":excerpt}));
         }
-        ensure!(!sources.is_empty(), "No usable source links were returned.");
+        ensure!(!sources.is_empty(), "Nenhum link de fonte utilizável foi retornado.");
         self.log(
             "research",
-            "Comparing evidence",
+            "Comparando evidências",
             &self.via.clone(),
             None,
             None,
@@ -493,11 +493,11 @@ impl Run<'_> {
         let summary = if links_only {
             let found = sources.len();
             let pages = data["pages_read"].as_u64().unwrap_or_default();
-            let noun = if found == 1 { "source" } else { "sources" };
+            let noun = if found == 1 { "fonte" } else { "fontes" };
             match pages {
-                0 => format!("Found {found} {noun} with Firecrawl."),
-                1 => format!("Found {found} {noun} with Firecrawl and read one page."),
-                n => format!("Found {found} {noun} with Firecrawl and read {n} pages."),
+                0 => format!("Encontrei {found} {noun} com o Firecrawl."),
+                1 => format!("Encontrei {found} {noun} com o Firecrawl e li uma página."),
+                n => format!("Encontrei {found} {noun} com o Firecrawl e li {n} páginas."),
             }
         } else if let Some(summary) = x
             .then(|| super::grok::engagement_summary(goal, rows))
@@ -536,24 +536,24 @@ impl Run<'_> {
                         .find(|v| v["excerpt"].as_str().is_some_and(|s| !s.trim().is_empty()));
                     match first {
                         Some(source) => format!(
-                            "I found {} sources. {} reports: {}",
+                            "Encontrei {} fontes. {} diz: {}",
                             sources.len(),
-                            source["label"].as_str().unwrap_or("The first source"),
+                            source["label"].as_str().unwrap_or("A primeira fonte"),
                             short(source["excerpt"].as_str().unwrap_or_default(), 180)
                         ),
                         None => format!(
-                            "I found {} sources. The source links are in Research.",
+                            "Encontrei {} fontes. Os links estão em Pesquisa.",
                             sources.len()
                         ),
                     }
                 }
                 _ if x => format!(
-                    "Summary unavailable. Verified excerpts follow.
+                    "Resumo indisponível. Seguem os trechos verificados.
 {}",
                     excerpts()
                 ),
                 Ok(Err(e)) => format!(
-                    "Sources collected. Summary unavailable. {}",
+                    "Fontes coletadas. Resumo indisponível. {}",
                     c.k.redactor.display(&e.to_string())
                 ),
                 _ => {
@@ -563,12 +563,12 @@ impl Run<'_> {
                     first
                         .map(|v| {
                             format!(
-                                "The summary timed out. Source excerpt [{}]\n{}",
+                                "O resumo demorou demais. Trecho da fonte [{}]\n{}",
                                 v["id"],
                                 short(v["excerpt"].as_str().unwrap_or(""), 320)
                             )
                         })
-                        .unwrap_or_else(|| "Sources collected. The summary timed out.".into())
+                        .unwrap_or_else(|| "Fontes coletadas. O resumo demorou demais.".into())
                 }
             }
         };
@@ -578,7 +578,7 @@ impl Run<'_> {
                 .map(|why| format!(" {why}"))
                 .unwrap_or_default();
             format!(
-                "Checked {} {} from Grok in the browser.{note}\n",
+                "Conferi {} {} do Grok no navegador.{note}\n",
                 rows.len(),
                 if rows.len() == 1 { "post" } else { "posts" }
             )
@@ -588,8 +588,8 @@ impl Run<'_> {
         let answer = format!("{scope}{summary}\n\n{}", sources.join("\n"));
         self.log(
             "complete",
-            "Sources ready",
-            &format!("{} sources", sources.len()),
+            "Fontes prontas",
+            &format!("{} fontes", sources.len()),
             None,
             None,
             None,

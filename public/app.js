@@ -21,6 +21,7 @@ import {
   option,
   safe,
   clockNames,
+  tabs,
 } from './layout.js'
 import { Conversation } from './audio.js'
 import { voiceLine, reviseSpeech, finishSpeech } from './voice-receipts.js'
@@ -168,9 +169,9 @@ function setWidgetView(next, native = false) {
   controls.classList.toggle('pebble', next === 'pebble')
   controls
     .querySelector('.cursor-button')
-    .setAttribute('aria-label', next === 'pebble' ? 'Show command bar' : 'Collapse to cursor')
+    .setAttribute('aria-label', next === 'pebble' ? 'Mostrar barra de comando' : 'Recolher no cursor')
   controls.querySelector('.cursor-button').title =
-    next === 'pebble' ? 'Click to type · Drag to move' : 'Drag to move · Click to collapse'
+    next === 'pebble' ? 'Clique para digitar · Arraste para mover' : 'Arraste para mover · Clique para recolher'
   clearTimeout(restTimer)
   clearTimeout(foldTimer)
   controls.classList.toggle('bar', bar)
@@ -184,7 +185,7 @@ function setWidgetView(next, native = false) {
   controls.classList.toggle('first-use', next === 'welcome')
   $('.welcome-line').hidden = next !== 'welcome'
   controls.classList.toggle('expanded', expanded)
-  $('#goal').placeholder = expanded && feedItems.length ? 'Follow up' : 'Ask anything'
+  $('#goal').placeholder = expanded && feedItems.length ? 'Continuar' : 'Peça qualquer coisa'
   controls.classList.toggle('compact', next === 'compact')
   $('#widget-drawer').hidden = !expanded
   $('.feed-toggle').setAttribute('aria-pressed', String(expanded))
@@ -210,7 +211,7 @@ function setWidgetView(next, native = false) {
     send('resize_widget', { view: next }).then(fitDraft).catch(() => {
       if (widgetView !== next) return
       setWidgetView(previous, true)
-      notify('Could not resize controls. Open the console for details.', true)
+      notify('Não foi possível redimensionar os controles. Abra o console para ver detalhes.', true)
     })
 }
 function scrollToReply() {
@@ -263,7 +264,7 @@ function showControls() {
   setWidgetView('controls')
   $('#goal').focus({ preventScroll: true })
 }
-function workStatus(activity = 'Working') {
+function workStatus(activity = 'Trabalhando') {
   statusStep = plain(activity)
   if (state && state.state === 'idle') state.state = 'running'
   renderStatus()
@@ -326,7 +327,7 @@ function renderFeed() {
   }
   const el = $('#widget-feed')
   if (!el) return
-  if (widgetView === 'expanded') $('#goal').placeholder = feedItems.length ? 'Follow up' : 'Ask anything'
+  if (widgetView === 'expanded') $('#goal').placeholder = feedItems.length ? 'Continuar' : 'Peça qualquer coisa'
   const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 32
   el.innerHTML = feedItems.length
     ? feedItems
@@ -336,14 +337,14 @@ function renderFeed() {
             return `<div class="feed-step" data-phase="${safe(item.phase)}"><span>${item.firecrawl ? fireIcon : ''}${safe(plain(item.text))}</span>${msText}</div>`
           }
           const media = /^data:image\/(?:png|jpeg|webp);base64,/.test(item.image || '')
-            ? `<div class="feed-media"><img src="${safe(item.image)}" alt="Generated image"><button type="button" class="soft feed-open-tab" data-action="open-asset">Open in Studio</button></div>`
+            ? `<div class="feed-media"><img src="${safe(item.image)}" alt="Imagem gerada"><button type="button" class="soft feed-open-tab" data-action="open-asset">Abrir no Studio</button></div>`
             : ''
           const driveBtn =
             item.needsDrive && pendingPreview?.id === item.id
-              ? `<div class="feed-actions"><button type="button" class="primary feed-btn" data-action="drive-rerun" data-preview="${safe(item.id)}">Run with Safety</button></div>`
+              ? `<div class="feed-actions"><button type="button" class="primary feed-btn" data-action="drive-rerun" data-preview="${safe(item.id)}">Executar no Seguro</button></div>`
               : ''
           const productBtn = item.listing
-            ? `<div class="feed-actions"><button type="button" class="soft feed-btn" data-action="open-product" data-listing="${safe(item.listing)}">Open listing</button></div>`
+            ? `<div class="feed-actions"><button type="button" class="soft feed-btn" data-action="open-product" data-listing="${safe(item.listing)}">Abrir anúncio</button></div>`
             : ''
           const others = item.alternatives?.length
             ? `<div class="other-picks">${item.alternatives.map((p) => `<button type="button" data-action="open-product" data-listing="${safe(p.url)}"><span>${safe(p.name)}</span><b>${safe(p.price || '')} ${p.stars ? '· ' + safe(p.stars) + '/5' : ''}</b>${icon('arrow-square-out')}</button>`).join('')}</div>`
@@ -353,14 +354,14 @@ function renderFeed() {
             item.id &&
             item.id === lastRequest?.id &&
             !/\[(?:private|address)\]/.test(lastRequest.goal)
-              ? `<div class="feed-actions"><button type="button" class="soft" data-action="edit-request" data-request="${safe(item.id)}">Edit request</button></div>`
+              ? `<div class="feed-actions"><button type="button" class="soft" data-action="edit-request" data-request="${safe(item.id)}">Editar pedido</button></div>`
               : ''
           const tabBtn =
             !media && item.tab
-              ? `<div class="feed-actions"><button type="button" class="soft feed-btn" data-open-tab="${safe(item.tab)}">Open ${safe(item.tab)}</button></div>`
+              ? `<div class="feed-actions"><button type="button" class="soft feed-btn" data-open-tab="${safe(item.tab)}">Abrir ${safe(tabs[item.tab]?.[1] || item.tab)}</button></div>`
               : ''
           const speaker = item.speech
-            ? ` role="group" aria-label="${item.kind === 'user' ? 'Your voice' : 'AteliÃª reply'}"`
+            ? ` role="group" aria-label="${item.kind === 'user' ? 'Sua voz' : 'Resposta do Ateliê'}"`
             : ''
           let text
           if (item.kind === 'assistant') {
@@ -373,10 +374,10 @@ function renderFeed() {
           } else {
             text = `<p>${safe(plain(item.text))}</p>`
           }
-          return `<div class="feed-msg ${safe(item.kind)}"${speaker}>${item.via ? routeNote(item.via, item.trace) : ''}${item.interrupted ? '<small>Interrupted</small>' : ''}${text}${media}${driveBtn}${productBtn}${others}${editBtn}${tabBtn}</div>`
+          return `<div class="feed-msg ${safe(item.kind)}"${speaker}>${item.via ? routeNote(item.via, item.trace) : ''}${item.interrupted ? '<small>Interrompido</small>' : ''}${text}${media}${driveBtn}${productBtn}${others}${editBtn}${tabBtn}</div>`
         })
         .join('')
-    : `<div class="feed-empty">Ask a question, speak with the mic, or run any desktop or Studio action.</div>`
+    : `<div class="feed-empty">Faça uma pergunta, fale pelo microfone ou execute qualquer ação no computador ou no Studio.</div>`
   if (atEnd || ['user', 'error'].includes(feedItems.at(-1)?.kind)) {
     el.scrollTop = el.scrollHeight
     const top = el.scrollTop
@@ -401,7 +402,7 @@ function pushFeed(item) {
     const images = feedItems.filter((entry) => entry.image)
     for (const older of images.slice(0, -6)) {
       delete older.image
-      older.text = 'Earlier Studio preview released.'
+      older.text = 'Prévia antiga do Studio liberada.'
     }
   }
   if (feedItems.length > 60) feedItems = feedItems.slice(-60)
@@ -458,12 +459,14 @@ function speechInFeed(event) {
 }
 const desktopReady = () => desktopAccess(state.permissions).ready
 const revealButton =
-  '<button type="button" class="soft" data-action="reveal-app" title="Select the running copy in Finder">Show AteliÃª</button>'
+  '<button type="button" class="soft" data-action="reveal-app" title="Selecionar a cópia em execução no Finder">Mostrar Ateliê</button>'
+// The widget banner is narrow. Full permission names stay in the tooltip.
+const shortPermission = { monitor: 'Monitoramento' }
 function permissionButtons(steps) {
   return steps
     .map(
       ([key, label]) =>
-        `<button type="button" class="soft" data-perm="${key}">${label} ${icon('arrow-square-out')}</button>`,
+        `<button type="button" class="soft" data-perm="${key}" title="${safe(label)}">${shortPermission[key] || label} ${icon('arrow-square-out')}</button>`,
     )
     .join('')
 }
@@ -474,7 +477,7 @@ function renderAccess(errorText = '') {
     const prompt = accessPrompt({ ...state, prefs: { screen: true } }, '', true)
     $('#access-hint').textContent = prompt.hint
     $('#access-steps').innerHTML = access.ready
-      ? `<span class="access-ready">${icon('check-circle')} Ready</span>`
+      ? `<span class="access-ready">${icon('check-circle')} Pronto</span>`
       : permissionButtons(prompt.steps) + (prompt.reveal ? revealButton : '')
     return
   }
@@ -487,16 +490,16 @@ function renderAccess(errorText = '') {
     permissionIssue = ''
     if (compactError) {
       compactError = false
-      compactResult = 'Access ready · Edit request'
+      compactResult = 'Acesso pronto · Editar pedido'
     }
   }
   banner.hidden = !setup && (!prompt.label || widgetView !== 'expanded')
   if (banner.hidden) return
   const hint = prompt.hint
   const buttons = prompt.enable
-    ? '<button type="button" class="primary" data-action="enable-screen">Enable desktop</button>'
+    ? '<button type="button" class="primary" data-action="enable-screen">Ativar computador</button>'
     : permissionButtons(prompt.steps) + (prompt.reveal ? revealButton : '')
-  banner.innerHTML = `<span>${safe(hint)}</span><div class="banner-actions">${buttons}${setup ? '<button type="button" class="soft" data-action="compose">Done</button>' : ''}</div>`
+  banner.innerHTML = `<span>${safe(hint)}</span><div class="banner-actions">${buttons}${setup ? '<button type="button" class="soft" data-action="compose">OK</button>' : ''}</div>`
 }
 async function chooseMode(mode, setup = false) {
   if (preferenceChange || (mode === state.mode && !setup)) return
@@ -513,7 +516,7 @@ async function chooseMode(mode, setup = false) {
 }
 async function chooseModel(field, choice) {
   if (preferenceChange || (floating ? voice?.open : connected) || state.state !== 'idle')
-    throw new Error('Finish the current task or call before changing the model.')
+    throw new Error('Termine a tarefa ou chamada atual antes de trocar o modelo.')
   if (choice === (field === 'vessel' ? executionChoice(state.prefs) : state.prefs[field]) &&
       (field !== 'codex_model' || state.prefs.codex_preset === 'standard')) return
   preferenceChange = send('select_model', { field, choice, expected: state.settings_id }).then(refresh)
@@ -536,11 +539,11 @@ function showCodexPicker() {
   codexModelPicker($('#dialog'), state.prefs, () => send('list_models'), chooseModel)
 }
 const modeHints = {
-  dry_run: 'I’ll show you where I’d click.',
-  guide: 'I’ll point to the next step. You click.',
-  drive: 'I’ll ask before sensitive actions.',
-  yolo: 'I’ll act without asking. Press Esc twice to stop.',
-  background: 'Research and chat without desktop control.',
+  dry_run: 'Vou mostrar onde eu clicaria.',
+  guide: 'Vou apontar o próximo passo. Você clica.',
+  drive: 'Vou perguntar antes de ações sensíveis.',
+  yolo: 'Vou agir sem perguntar. Aperte Esc duas vezes para parar.',
+  background: 'Pesquisa e conversa sem controlar o computador.',
 }
 function notify(message, error = false) {
   const text = plain(message)
@@ -584,7 +587,7 @@ function ask(title, body, action) {
     const d = $('#dialog')
     if (!d || d.open) return resolve(false)
     d.returnValue = ''
-    d.innerHTML = `<form method="dialog"><h2 id="confirmation-title">${safe(title)}</h2><p class="dialog-detail">${safe(body)}</p><div class="button-row"><button class="soft push" value="no" autofocus>Cancel</button><button class="primary" value="yes">${safe(action)}</button></div></form>`
+    d.innerHTML = `<form method="dialog"><h2 id="confirmation-title">${safe(title)}</h2><p class="dialog-detail">${safe(body)}</p><div class="button-row"><button class="soft push" value="no" autofocus>Cancelar</button><button class="primary" value="yes">${safe(action)}</button></div></form>`
     d.setAttribute('aria-labelledby', 'confirmation-title')
     d.onclose = () => {
       d.removeAttribute('aria-labelledby')
@@ -604,11 +607,11 @@ function renderStatus() {
   const setupStatus = floating && widgetView === 'setup' && accessPrompt(state, '', true).label
   const msg =
     {
-      idle: live ? voiceText || 'Voice on' : setupStatus || (state?.needs ? 'Set up a model' : 'Ready'),
-      review: 'Review action',
-      paused: 'Paused by input',
-      running: statusStep || 'Working',
-    }[status] || 'Ready'
+      idle: live ? voiceText || 'Voz ligada' : setupStatus || (state?.needs ? 'Configure um modelo' : 'Pronto'),
+      review: 'Revisar ação',
+      paused: 'Pausado por entrada',
+      running: statusStep || 'Trabalhando',
+    }[status] || 'Pronto'
   const compact = floating && widgetView === 'compact'
   const showResult = compact && status === 'idle' && !live && !!compactResult
   const line = showResult
@@ -617,15 +620,15 @@ function renderStatus() {
       : compactResult
     : live && (compact || main)
       ? {
-          'Ready · speak now': 'Listening',
-          'Calibrating microphone': 'Starting',
-          'Starting microphone': 'Starting',
-          'Connecting to Fish': 'Joining',
+          'Pronto · pode falar': 'Ouvindo',
+          'Calibrando microfone': 'Iniciando',
+          'Ligando microfone': 'Iniciando',
+          'Conectando ao Fish': 'Entrando',
         }[msg] || plain(msg)
       : plain(msg)
   $('.status').textContent = line
-  $('.status').title = status === 'paused' ? 'Desktop input paused this task. Resume to continue, or Stop to cancel.' : line
-  $('.resume').title = 'Continue the paused task'
+  $('.status').title = status === 'paused' ? 'Uma entrada no computador pausou esta tarefa. Retome para continuar ou pare para cancelar.' : line
+  $('.resume').title = 'Continuar a tarefa pausada'
   const chatBusy = status !== 'idle' || !!preferenceChange
   const activeChat = chats?.chats.find((chat) => chat.id === chats.active)
   $('.new-chat').disabled = chatBusy
@@ -637,7 +640,7 @@ function renderStatus() {
   if (!chatModel.hidden) {
     const label = codexModelLabel(state.prefs)
     chatModel.querySelector('span').textContent = label
-    chatModel.title = `Change Codex model · ${label}`
+    chatModel.title = `Trocar modelo do Codex · ${label}`
     chatModel.setAttribute('aria-label', chatModel.title)
   }
   $('.resume').hidden = status !== 'paused'
@@ -655,11 +658,11 @@ function renderStatus() {
     const mode = modeName(state.mode)
     const v = state.prefs.vessel
     const model = $('.quick-model')
-    const preset = { astra_fast: ['Astra', 'Fast'], sol_ultrafast: ['Sol', 'Ultra'] }[
+    const preset = { astra_fast: ['Astra', 'Rápido'], sol_ultrafast: ['Sol', 'Ultra'] }[
       executionChoice(state.prefs)
     ]
     const title = state.executor || providers[v]
-    model.title = 'Execution model · ' + title
+    model.title = 'Modelo de execução · ' + title
     model.querySelector('span').textContent =
       preset?.[0] ||
       {
@@ -673,7 +676,7 @@ function renderStatus() {
     model.querySelector('small').textContent =
       preset?.[1] || { local: 'Local', codex: 'CLI', claude: 'CLI' }[v] || 'API'
     $('.quick-mode span').textContent = mode
-    $('.quick-mode').setAttribute('aria-label', 'Mode · ' + mode)
+    $('.quick-mode').setAttribute('aria-label', 'Modo · ' + mode)
     $('.quick-mode').classList.toggle('bypass', state.mode === 'yolo')
     const voiceBadge = $('.live-service')
     voiceBadge.hidden = !live || status !== 'idle' || !compact
@@ -688,13 +691,13 @@ function renderStatus() {
     voiceBadge.title = voices[state.prefs.voice] || ''
     if (live && voiceBadge.textContent) {
       const engine = model.querySelector('span').textContent
-      model.title = voiceBadge.title + ' · Execution model · ' + title
+      model.title = voiceBadge.title + ' · Modelo de execução · ' + title
       model.querySelector('span').textContent = voiceBadge.textContent
       model.querySelector('small').textContent = engine
     }
     $('.mini-end').hidden = !live || status !== 'idle'
     $('.new-request').hidden = status !== 'idle' || !!live
-    $('.summary-open').title = showResult ? line : mode + ' · Show conversation'
+    $('.summary-open').title = showResult ? line : mode + ' · Mostrar conversa'
     $('.mini-status').classList.toggle('issue', showResult && compactError)
     $('.mini-status').hidden = status === 'idle' && !live && !setupStatus && !compact
     $('.instrument').classList.toggle('chat-model-visible', !chatModel.hidden)
@@ -703,13 +706,13 @@ function renderStatus() {
   }
   const mic = $('.mic')
   mic.title = live
-    ? 'End voice session'
+    ? 'Encerrar sessão de voz'
     : state.prefs.voice === 'text'
-      ? 'Choose a voice service'
-      : 'Start voice'
+      ? 'Escolher um serviço de voz'
+      : 'Iniciar voz'
   mic.setAttribute('aria-label', mic.title)
   if (!live && state.prefs.voice !== 'text')
-    mic.title += ' · ' + voices[state.prefs.voice] + (state.prefs.direct_mic ? ' · Direct input' : '')
+    mic.title += ' · ' + voices[state.prefs.voice] + (state.prefs.direct_mic ? ' · Entrada direta' : '')
   mic.setAttribute('aria-pressed', String(!!live))
   const nextMicIcon = live ? 'phone-disconnect' : 'microphone'
   if (nextMicIcon !== lastMicIcon) {
@@ -724,22 +727,22 @@ function renderStatus() {
     const fish = ['fish', 'fish_realtime'].includes(state.prefs.voice)
     $('#mode-hint').textContent =
       status === 'paused'
-        ? 'Desktop input paused this task. Resume to continue, or Stop to cancel.'
+        ? 'Uma entrada no computador pausou esta tarefa. Retome para continuar ou pare para cancelar.'
         : status === 'review'
-          ? 'Review the highlighted action before it runs.'
+          ? 'Revise a ação destacada antes de ela rodar.'
           : status === 'running'
-            ? 'Press Esc twice to stop.'
+            ? 'Aperte Esc duas vezes para parar.'
             : live && (floating ? voice?.muted : muted)
-              ? 'Unmute to keep talking or end the call.'
+              ? 'Tire do mudo para continuar falando ou encerre a chamada.'
               : live && fish
-                ? 'Talk naturally. You can interrupt Fish Audio at any time.'
+                ? 'Fale à vontade. Você pode interromper o Fish Audio a qualquer momento.'
                 : live && duplex
-                  ? 'You can speak while Gemini replies.'
+                  ? 'Você pode falar enquanto o Gemini responde.'
                   : modeHints[state.mode]
     $('#model-state').textContent = state.prefs.screen
-      ? (state.prefs.pixels ? 'Screen + images' : 'Screen labels') +
-        (state.prefs.incognito_shield !== false ? ' · Incognito off' : '')
-      : 'Screen off'
+      ? (state.prefs.pixels ? 'Tela + imagens' : 'Rótulos da tela') +
+        (state.prefs.incognito_shield !== false ? ' · Anônimo protegido' : '')
+      : 'Tela desligada'
     $('.voice-screen-link span').textContent = $('#model-state').textContent
     for (const link of all('.screen-link')) link.classList.toggle('sharing', !!state.prefs.screen)
   }
@@ -767,27 +770,27 @@ function renderSettings(data) {
   if (main) {
     $('.voice-label').textContent = voices[p.voice]
     $('#vessel').value = executionChoice(p)
-    $('#code-provider').textContent = 'Send to ' + providers[p.vessel]
-    $('#reflex-label').textContent = decision ? 'Decision 2' : 'Model targeting'
+    $('#code-provider').textContent = 'Enviar para ' + providers[p.vessel]
+    $('#reflex-label').textContent = decision ? 'Decision 2' : 'Alvo pelo modelo'
     $('.reflex-link').classList.toggle('on', !!decision)
     const launcher = $('.float-launch')
     if (state.shortcut) launcher.setAttribute('aria-keyshortcuts', state.shortcut)
     else launcher.removeAttribute('aria-keyshortcuts')
-    $('#hotkey').textContent = (state.shortcut || 'Tray')
+    $('#hotkey').textContent = (state.shortcut || 'Bandeja')
       .replace('Alt+', navigator.platform.includes('Mac') ? '⌥ ' : 'Alt ')
       .replace('+', ' ')
-    $('#fire-status').textContent = k.firecrawl ? 'Firecrawl · Key available' : 'Connect Firecrawl'
+    $('#fire-status').textContent = k.firecrawl ? 'Firecrawl · Chave disponível' : 'Conectar Firecrawl'
     $('#memory-mode').textContent = p.embedding
-      ? 'Local storage · Google embeddings'
-      : 'Stored on this device'
+      ? 'Armazenamento local · embeddings do Google'
+      : 'Salvo neste dispositivo'
     $('#price').textContent = cost?.[2] || 0 ? '$' + cost[2].toFixed(6) : '$0.00'
     $('#usage').textContent = cost?.[0]
-      ? cost[0].toLocaleString() + ' in · ' + cost[1].toLocaleString() + ' out'
-      : 'No recorded calls'
+      ? cost[0].toLocaleString() + ' entrada · ' + cost[1].toLocaleString() + ' saída'
+      : 'Nenhuma chamada registrada'
     ui.workspace(!!p.workspace && !p.local_only)
     ui.config.render(state)
   } else if (!elapsed) {
-    $('.latency span').textContent = decision ? 'Decision 2' : 'Model targeting'
+    $('.latency span').textContent = decision ? 'Decision 2' : 'Alvo pelo modelo'
   }
   renderAccess()
   renderStatus()
@@ -808,25 +811,25 @@ function showConsole(tab, panel) {
 }
 let restartingFishVoice = false
 async function restartFishVoice(id, next) {
-  if (restartingFishVoice) throw Error('A voice change is already in progress.')
+  if (restartingFishVoice) throw Error('Uma troca de voz já está em andamento.')
   const previous = state.prefs
-  if (!voice.open || voice.id !== id || !fishService(previous.voice)) throw Error('The Fish Audio call has ended.')
+  if (!voice.open || voice.id !== id || !fishService(previous.voice)) throw Error('A chamada do Fish Audio terminou.')
   restartingFishVoice = true
   const muted = voice.muted
   const setVoice = (from, to) => send('set_fish_voice', { service: previous.voice, previous: from, voice: to })
   const start = async (prefs) => {
     await voice.start(prefs, navigator.platform.includes('Mac'), muted)
     for (let i = 0; i < 30 && voice.open && !voice.ready; i++) await new Promise(resolve => setTimeout(resolve, 100))
-    if (!voice.ready) throw Error('The Fish Audio call did not reconnect.')
+    if (!voice.ready) throw Error('A chamada do Fish Audio não reconectou.')
   }
   let stopped = false
   let changed = false
   try {
     if (next === previous.fish_voice) {
-      notify('That is already your default Fish voice.')
+      notify('Essa já é sua voz padrão do Fish.')
       return
     }
-    voiceText = 'Switching Fish voice'
+    voiceText = 'Trocando voz do Fish'
     renderStatus()
     await voice.end()
     stopped = true
@@ -834,7 +837,7 @@ async function restartFishVoice(id, next) {
     changed = true
     await refresh()
     await start(state.prefs)
-    notify('Fish Audio reconnected. Voice saved as default.')
+    notify('Fish Audio reconectado. Voz salva como padrão.')
   } catch (error) {
     if (stopped) {
       try {
@@ -843,7 +846,7 @@ async function restartFishVoice(id, next) {
         await refresh()
         await start(state.prefs)
       } catch (recovery) {
-        throw Error('Could not restore the previous Fish call: ' + (recovery?.message || recovery))
+        throw Error('Não foi possível restaurar a chamada anterior do Fish: ' + (recovery?.message || recovery))
       }
     }
     throw error
@@ -852,7 +855,7 @@ async function restartFishVoice(id, next) {
   }
 }
 async function toggleVoice() {
-  if (floating && restartingFishVoice) throw Error('Wait for Fish Audio to reconnect.')
+  if (floating && restartingFishVoice) throw Error('Aguarde o Fish Audio reconectar.')
   if (preferenceChange) await preferenceChange
   const p = state.prefs
   if (
@@ -898,22 +901,22 @@ function started({ req_id: id, goal, desktop, widget }) {
     chip.disabled = true
     chip.onclick = null
     chip.removeAttribute('aria-expanded')
-    chip.title = 'Timing appears after a target is selected.'
+    chip.title = 'Os tempos aparecem depois que um alvo é escolhido.'
     $('.compact-timing').hidden = true
     $('.instrument').classList.remove('breakdown')
     $('.segments').hidden = true
-    $('.latency span').textContent = state?.prefs.reflex && state.keys.google ? 'Decision 2' : 'Model'
+    $('.latency span').textContent = state?.prefs.reflex && state.keys.google ? 'Decision 2' : 'Modelo'
   }
   lastRequest = submitted?.id === id ? submitted : { id, goal }
   pendingPreview = null
-  statusStep = 'Working'
+  statusStep = 'Trabalhando'
   if (main) ui.answer('')
   else pushFeed({ kind: 'user', text: goal, id })
 }
 function failed(id, message) {
   if (seen(seenResults, id)) return
-  if (plain(message) === 'Stopped') {
-    if (floating) pushFeed({ kind: 'step', phase: 'stopped', text: 'Stopped' })
+  if (['Stopped', 'Interrompido'].includes(plain(message))) {
+    if (floating) pushFeed({ kind: 'step', phase: 'stopped', text: 'Parado' })
     return
   }
   // The console already has a terminal error row in Activity.
@@ -946,13 +949,13 @@ function answer(payload) {
     payload.answer ||
     payload.matches?.map((m) => m.body).join('\n') ||
     (payload.saved
-      ? 'Memory saved'
+      ? 'Memória salva'
       : payload.proposed
-        ? payload.message || 'Preview · ' + payload.proposed
+        ? payload.message || 'Prévia · ' + payload.proposed
         : payload.matches
-          ? 'No matching memories'
+          ? 'Nenhuma memória encontrada'
           : payload.rows
-            ? `${payload.rows.length} results ready in Research.`
+            ? `${payload.rows.length} ${payload.rows.length === 1 ? 'resultado pronto' : 'resultados prontos'} em Pesquisa.`
             : payload.message)
   if (!text && !payload.image) return
   const listing =
@@ -965,7 +968,7 @@ function answer(payload) {
     pushFeed({
       kind: 'assistant',
       id,
-      text: text || 'Done',
+      text: text || 'Concluído',
       via: payload.via,
       trace: payload.trace,
       listing,
@@ -986,7 +989,7 @@ async function run(previewId = '', listing = '') {
   const input = $('#goal')
   const rawGoal = listing ? `Open ${listing}` : input.value.trim()
   if (!rawGoal && !previewId) return
-  if (!previewId && /^(stop|pause|cancel)$/i.test(rawGoal)) {
+  if (!previewId && /^(stop|pause|cancel|parar|pausar|cancelar|pare)$/i.test(rawGoal)) {
     input.value = ''
     await send('stop')
     return
@@ -1001,14 +1004,14 @@ async function run(previewId = '', listing = '') {
     }
   }
   if (currentReq || state?.state !== 'idle') {
-    notify('Finish or stop the current task first.')
+    notify('Termine ou pare a tarefa atual primeiro.')
     return
   }
   if (previewId && pendingPreview?.id !== previewId) return
   const retry =
     pendingPreview &&
     state.mode === 'dry_run' &&
-    (previewId || /^(yes|yes go|go|do it|run it|proceed|run)[.!]?$/i.test(rawGoal))
+    (previewId || /^(yes|yes go|go|do it|run it|proceed|run|sim|pode|vai|faça|executar|executa|pode ir)[.!]?$/i.test(rawGoal))
   const goal = retry ? pendingPreview.goal : rawGoal
   const id = (currentReq = crypto.randomUUID())
   submitted = { id, goal }
@@ -1046,16 +1049,16 @@ function renderClocks(step) {
   const metrics = Object.entries(clockNames).map(([key, name], i) => ({
     name,
     ms: step.clocks[key] || 0,
-    abbr: ['Cap', 'AX', 'Pick', 'Safe', 'Act', 'Check'][i],
+    abbr: ['Cap', 'AX', 'Dec', 'Seg', 'Agir', 'Conf'][i],
   }))
   const chip = $('.latency')
   elapsed = step.clocks.decision
   $('.latency span').textContent =
-    (step.pick?.model === 'gemini-decision-2' ? 'Decision 2' : 'Model') + ' · ' + Math.round(elapsed) + ' ms'
+    (step.pick?.model === 'gemini-decision-2' ? 'Decision 2' : 'Modelo') + ' · ' + Math.round(elapsed) + ' ms'
   chip.disabled = false
   chip.title =
     metrics.map(({ name, ms }) => name + ' ' + ms.toFixed(1) + ' ms').join('\n') +
-    (step.elapsed_ms ? '\nElapsed ' + step.elapsed_ms.toFixed(1) + ' ms' : '')
+    (step.elapsed_ms ? '\nDecorrido ' + step.elapsed_ms.toFixed(1) + ' ms' : '')
   $('.compact-timing').innerHTML = metrics
     .map(
       ({ name, abbr, ms }) =>
@@ -1095,7 +1098,7 @@ function displayReview(card) {
     context = $('#review-context')
   details.hidden = !card.details
   function expand(open) {
-    details.textContent = open ? 'Summary' : 'Details'
+    details.textContent = open ? 'Resumo' : 'Detalhes'
     details.setAttribute('aria-expanded', String(open))
     context.classList.toggle('expanded', open)
     context.textContent = open ? card.details : plain(card.context)
@@ -1107,7 +1110,7 @@ function displayReview(card) {
   }
   expand(!!card.details && /^(Type in |Drag )/.test(card.details))
   $('#reason').textContent = plain(card.reason)
-  $('#risk-score').textContent = Math.round(card.probability * 100) + '% risk'
+  $('#risk-score').textContent = Math.round(card.probability * 100) + '% de risco'
   clearInterval(reviewTimer)
   function tick() {
     const remaining = Math.ceil((card.expires - Date.now()) / 1000)
@@ -1115,7 +1118,7 @@ function displayReview(card) {
       '--remaining',
       Math.max(0, Math.min(100, (card.expires - Date.now()) / 450)) + '%',
     )
-    $('.timer').textContent = remaining > 0 ? remaining + 's' : 'Expired'
+    $('.timer').textContent = remaining > 0 ? remaining + 's' : 'Expirou'
     for (const b of all('button')) b.disabled = confirmed || remaining <= 0
     if (remaining <= 0) clearInterval(reviewTimer)
   }
@@ -1130,7 +1133,7 @@ async function review(allow) {
   try {
     await send('review', { nonce: reviewId, allow })
   } catch {
-    $('#reason').textContent = 'This approval is no longer active.'
+    $('#reason').textContent = 'Esta aprovação não está mais ativa.'
   }
 }
 function event(kind, payload) {
@@ -1169,11 +1172,11 @@ function event(kind, payload) {
       break
     case 'studio_start':
       if (main) ui.startImage(payload)
-      else minimizeForTask('Generating in Studio')
+      else minimizeForTask('Gerando no Studio')
       break
     case 'research_start':
       fireTask = payload.req_id
-      if (floating) workStatus('Searching with Firecrawl')
+      if (floating) workStatus('Buscando com Firecrawl')
       else renderStatus()
       break
     case 'voice_result':
@@ -1196,17 +1199,17 @@ function event(kind, payload) {
       if (main) ui.step(payload)
       else {
         statusStep = plain(payload.message)
-        if (fireTask === payload.req_id && statusStep === 'Comparing evidence')
-          statusStep = 'Firecrawl · Comparing sources'
+        if (fireTask === payload.req_id && ['Comparing evidence', 'Comparando evidências'].includes(statusStep))
+          statusStep = 'Firecrawl · Comparando fontes'
         if (payload.clocks?.decision) {
           renderClocks(payload)
         }
         if (payload.phase === 'routing') {
-          statusStep = payload.message?.startsWith('Generating image')
-            ? 'Generating image'
-            : payload.message === 'Answering'
-              ? 'Answering'
-              : 'Working'
+          statusStep = /^(Generating image|Gerando imagem)/.test(payload.message || '')
+            ? 'Gerando imagem'
+            : ['Answering', 'Respondendo'].includes(payload.message)
+              ? 'Respondendo'
+              : 'Trabalhando'
         } else if (
           // Progress belongs in the live status. Keep the durable activity
           // record in the console without leaving "Checking..." in the chat.
@@ -1214,7 +1217,7 @@ function event(kind, payload) {
           !['complete', 'stopped', 'preview', 'observed', 'research', 'review'].includes(payload.phase) &&
           payload.message &&
           !(seenPrompts.has(payload.req_id) && ['blocked', 'unverified'].includes(payload.phase)) &&
-          !(payload.source === 'System launcher' && ['verified', 'dispatched'].includes(payload.phase))
+          !(['System launcher', 'Inicializador do sistema'].includes(payload.source) && ['verified', 'dispatched'].includes(payload.phase))
         ) {
           pushFeed({
             kind: 'step',
@@ -1239,7 +1242,7 @@ function event(kind, payload) {
       break
     case 'halt':
       fireTask = ''
-      if (lastRequest?.id && !seenResults.has(lastRequest.id)) failed(lastRequest.id, 'Stopped')
+      if (lastRequest?.id && !seenResults.has(lastRequest.id)) failed(lastRequest.id, 'Interrompido')
       currentReq = ''
       ui?.halt()
       ui?.config.stopPreview()
@@ -1283,7 +1286,7 @@ function event(kind, payload) {
       break
     case 'dataset':
       ui?.dataset(payload)
-      if (floating && payload.origin !== 'local') notify('Dataset ready in Research')
+      if (floating && payload.origin !== 'local') notify('Dataset pronto em Pesquisa')
       break
     case 'research_summary':
       ui?.researchSummary(payload)
@@ -1341,8 +1344,8 @@ function event(kind, payload) {
       if (main && connected && (!payload.id || !voiceSession || payload.id === voiceSession)) {
         meterAt = performance.now()
         voiceBands = { mic: payload.mic_bands, reply: payload.reply_bands }
-        inputLevel = payload.input ?? (payload.status === 'Speaking' ? 0 : payload.value)
-        outputLevel = payload.output ?? (payload.status === 'Speaking' ? payload.value : 0)
+        inputLevel = payload.input ?? (payload.status === 'Falando' ? 0 : payload.value)
+        outputLevel = payload.output ?? (payload.status === 'Falando' ? payload.value : 0)
         voiceUI?.redrawMeters()
         if (voiceText !== payload.status || muted !== !!payload.muted) {
           muted = !!payload.muted
@@ -1381,8 +1384,8 @@ function event(kind, payload) {
         pushFeed({
           kind: 'assistant',
           text: payload.loaded
-            ? 'Image ready in Studio.'
-            : 'Image ready. Open it in Studio to retry the import.',
+            ? 'Imagem pronta no Studio.'
+            : 'Imagem pronta. Abra no Studio para tentar importar de novo.',
           image: payload.image,
         })
       break
@@ -1405,7 +1408,7 @@ async function init() {
       }
       if (msg && (msg !== voiceText || !voice.open)) {
         voiceText = msg
-        if (!voice.open && !['Voice off', 'Call ended'].includes(msg)) notify(msg, true)
+        if (!voice.open && !['Voz desligada', 'Chamada encerrada'].includes(msg)) notify(msg, true)
         renderStatus()
       }
     })
@@ -1528,7 +1531,7 @@ async function init() {
       if (!lastRequest || b.dataset.request !== lastRequest.id) return
       const input = $('#goal')
       if (input.value && input.value !== lastRequest.goal) {
-        notify('Finish your draft before editing this request.')
+        notify('Termine seu rascunho antes de editar este pedido.')
         return
       }
       input.value = lastRequest.goal
@@ -1610,7 +1613,7 @@ async function init() {
     }
     if (action === 'clear-chat') {
       protect(b, async () => {
-        if (await ask('Clear this chat?', 'This deletes the messages in the current chat.', 'Clear chat'))
+        if (await ask('Limpar esta conversa?', 'Isso apaga as mensagens da conversa atual.', 'Limpar conversa'))
           await changeChat('clear_chat')
       })
       return

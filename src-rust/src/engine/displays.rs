@@ -167,7 +167,7 @@ pub(super) fn open_target(input: &str) -> Result<Option<(TargetDisplay, navigati
     match destination {
         Some(destination) => Ok(Some((target, destination))),
         None if wants_open => {
-            anyhow::bail!("Name the app or page you want opened on that display")
+            anyhow::bail!("Diga qual app ou página você quer abrir nessa tela")
         }
         None => Ok(None),
     }
@@ -186,40 +186,40 @@ pub(super) fn select_relative(
         TargetDisplay::Exact(id) => displays
             .iter()
             .find(|d| d.id == id)
-            .context("The selected display is no longer available"),
+            .context("A tela selecionada não está mais disponível"),
         TargetDisplay::Main => displays
             .iter()
             .find(|d| d.primary)
-            .context("The main display is unavailable"),
+            .context("A tela principal não está disponível"),
         TargetDisplay::Widget => displays
             .iter()
             .find(|d| d.widget)
-            .context("Show Hover’s widget to choose its display"),
+            .context("Mostre o widget do Ateliê para escolher a tela dele"),
         TargetDisplay::Secondary => {
             let mut secondary = displays.iter().filter(|d| !d.primary);
             let display = secondary
                 .next()
-                .context("The secondary display is unavailable")?;
+                .context("A tela secundária não está disponível")?;
             ensure!(
                 secondary.next().is_none(),
-                "Choose which secondary display to use"
+                "Escolha qual tela secundária usar"
             );
             Ok(display)
         }
         TargetDisplay::Other => {
             ensure!(
                 displays.len() == 2,
-                "The other screen requires exactly two active displays"
+                "“A outra tela” exige exatamente duas telas ativas"
             );
             let reference = match reference {
                 Some(id) if displays.iter().any(|d| d.id == id) => id,
-                Some(_) => bail!("The display AteliÃª was using has disconnected"),
+                Some(_) => bail!("A tela que o Ateliê estava usando foi desconectada"),
                 None => select(displays, TargetDisplay::Widget)?.id,
             };
             displays
                 .iter()
                 .find(|d| d.id != reference)
-                .context("The other display is unavailable")
+                .context("A outra tela não está disponível")
         }
     }
 }
@@ -228,10 +228,10 @@ pub(super) fn describe(displays: &[Display], redactor: &guard::Redactor) -> Stri
     let mut lines = Vec::new();
     for display in displays {
         let role = match (display.primary, display.widget) {
-            (true, true) => "main display and Hover’s screen",
-            (true, false) => "main display",
-            (false, true) => "Hover’s screen",
-            (false, false) => "secondary display",
+            (true, true) => "tela principal e tela do Ateliê",
+            (true, false) => "tela principal",
+            (false, true) => "tela do Ateliê",
+            (false, false) => "tela secundária",
         };
         let mut apps = Vec::new();
         for win in display.windows.iter().filter(|w| !guard::private_window(w)) {
@@ -244,7 +244,7 @@ pub(super) fn describe(displays: &[Display], redactor: &guard::Redactor) -> Stri
             }
         }
         let visible = if apps.is_empty() {
-            "no readable app window".into()
+            "nenhuma janela de app legível".into()
         } else {
             apps.join(", ")
         };
@@ -362,21 +362,21 @@ impl Run<'_> {
         };
         ensure!(
             self.mode != Mode::Background,
-            "Window controls are unavailable in Background mode"
+            "Os controles de janela não estão disponíveis no modo em segundo plano"
         );
         if !self.mode.drives_desktop() {
             let label = c.k.redactor.display(goal);
-            self.log("preview", &label, "Window unchanged", None, None, None)?;
+            self.log("preview", &label, "Janela inalterada", None, None, None)?;
             return Ok(Some(
-                json!({"message":format!("Preview · {label}. Window unchanged."),"proposed":label,"needs_drive":self.mode==Mode::DryRun}),
+                json!({"message":format!("Prévia · {label}. Janela inalterada."),"proposed":label,"needs_drive":self.mode==Mode::DryRun}),
             ));
         }
         self.ready().await?;
-        self.via = "Direct · Window".into();
+        self.via = "Direto · Janela".into();
         self.step = 1;
         self.engine.event(
             "desktop",
-            json!({"req_id":self.id,"mode":self.mode,"activity":"Arranging window"}),
+            json!({"req_id":self.id,"mode":self.mode,"activity":"Organizando a janela"}),
         );
         let done = match proc {
             WindowProcedure::Hide(app) => {
@@ -385,12 +385,12 @@ impl Run<'_> {
                 let t = self.ticket;
                 let name = app.clone();
                 let ok = tokio::task::spawn_blocking(move || {
-                    ensure!(lock.live(t), "Window action stopped");
+                    ensure!(lock.live(t), "Ação de janela interrompida");
                     dev.hide_app(&name)
                 })
                 .await??;
-                ensure!(ok, "{app} is not currently running.");
-                format!("Hid {app}.")
+                ensure!(ok, "{app} não está em execução.");
+                format!("{app} foi ocultado.")
             }
             WindowProcedure::Tile(action, target_disp) => {
                 let display_id = if let Some(target) = target_disp {
@@ -402,7 +402,7 @@ impl Run<'_> {
                 let lock = self.engine.lock.clone();
                 let t = self.ticket;
                 tokio::task::spawn_blocking(move || {
-                    ensure!(lock.live(t), "Window action stopped");
+                    ensure!(lock.live(t), "Ação de janela interrompida");
                     dev.window_action(action, display_id)
                 })
                 .await??
@@ -411,7 +411,7 @@ impl Run<'_> {
         self.log(
             "complete",
             &done,
-            "Direct window procedure",
+            "Procedimento direto de janela",
             None,
             None,
             None,
@@ -433,12 +433,12 @@ impl Run<'_> {
         self.log(
             "routing",
             &c.k.redactor.display(goal),
-            "Requested display",
+            "Tela pedida",
             None,
             None,
             None,
         )?;
-        self.via = "Direct · Display".into();
+        self.via = "Direto · Tela".into();
         self.step = 1;
         self.display = Some(display);
         self.engine.event(

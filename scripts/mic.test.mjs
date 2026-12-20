@@ -16,15 +16,15 @@ test('A denied microphone is explained in words that lead to the settings button
   }
   for (const raw of [webkitDenied, chromiumDenied]) {
     const shown = micError(raw)
-    assert.match(shown.message, /Allow Microphone in system settings/)
+    assert.match(shown.message, /Permita Microfone nos ajustes do sistema/)
     assert.equal(shown.cause, raw)
-    assert.equal(accessPrompt(state, shown.message).label, 'Check Microphone')
+    assert.equal(accessPrompt(state, shown.message).label, 'Permitir Microfone')
   }
 })
 
 test('A missing or busy microphone gets its own plain message and other errors pass through', () => {
-  assert.match(micError(failure('NotFoundError', 'Requested device not found')).message, /No microphone was found/)
-  assert.match(micError(failure('NotReadableError', 'Could not start audio source')).message, /in use by another app/)
+  assert.match(micError(failure('NotFoundError', 'Requested device not found')).message, /Nenhum microfone encontrado/)
+  assert.match(micError(failure('NotReadableError', 'Could not start audio source')).message, /em uso por outro app/)
   const other = Error('The call ended')
   assert.equal(micError(other), other)
 })

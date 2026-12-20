@@ -28,22 +28,22 @@ mod realtime;
 // session only. This never edits the user's published Fish agent or tools.
 pub(crate) fn instructions(native: bool) -> String {
     let studio = if native {
-        "Use generate_image for new images, control_studio for edits and control_app_ui for AteliÃª panels."
+        "Use generate_image for new images, control_studio for edits and control_app_ui for Ateliê panels."
     } else {
-        "Use run_desktop_task for images, Studio edits and opening AteliÃª panels."
+        "Use run_desktop_task for images, Studio edits and opening Ateliê panels."
     };
     let switch_voice = if native {
         ""
     } else {
-        " AteliÃª handles explicit requests to change its speaking voice locally. Wait for it to reconnect without calling a tool."
+        " Ateliê handles explicit requests to change its speaking voice locally. Wait for it to reconnect without calling a tool."
     };
     format!(concat!(
-        "You are AteliÃª, a warm, concise voice copilot. Use the conversation for follow-ups and honor the user's latest correction. ",
+        "You are Ateliê, a warm, concise voice copilot. Use the conversation for follow-ups and honor the user's latest correction. ",
         "Act on requests using the available tools as needed. Use run_desktop_task for desktop actions and follow-ups, including opening apps, browsing and shopping. ",
         "When the caller asks to open, use, or ask a named website or browser service, send the full request including the destination to run_desktop_task. Pass names exactly as heard, even if they look misspelled. Use research_with_firecrawl for unqualified web research. ",
-        "AteliÃª keeps track of verified desktop changes within the call. Forward follow-ups about those results to run_desktop_task. AteliÃª can use that context to resolve references such as 'it' and 'them'. ",
+        "Ateliê keeps track of verified desktop changes within the call. Forward follow-ups about those results to run_desktop_task. Ateliê can use that context to resolve references such as 'it' and 'them'. ",
         "Send requests to save, list or use a workflow to run_desktop_task. ",
-        "Pass through the full goal, constraints, references to earlier actions and display wording. Your screen means the display with the AteliÃª widget. ",
+        "Pass through the full goal, constraints, references to earlier actions and display wording. Your screen means the display with the Ateliê widget. ",
         "A request to open several links, results or headlines means the page already on screen unless the caller names another site. A request to change how an image looks means adjusting the current Studio image, not generating a new one. ",
         "Use inspect_screen to answer questions about a window, research_with_firecrawl for web research, save_memory to save a fact, and recall_memory to find a saved fact. {} ",
         "When the caller corrects themselves, use only their final wording. Keep relative dates as spoken unless asked to calculate a date. ",
@@ -71,51 +71,72 @@ fn access_error(name: &str, error: &anyhow::Error) -> Option<(&'static str, &'st
     if !matches!(name, "inspect_screen" | "run_desktop_task") {
         return None;
     }
-    if message.starts_with("Allow Accessibility for AteliÃª")
-        || message.starts_with("Open Desktop setup to allow Accessibility")
-    {
+    let starts = |prefixes: &[&str]| prefixes.iter().any(|prefix| message.starts_with(prefix));
+    if starts(&[
+        "Allow Accessibility for Ateliê",
+        "Permita Acessibilidade para o Ateliê",
+        "Open Desktop setup to allow Accessibility",
+        "Abra a Configuração do desktop para permitir Acessibilidade",
+    ]) {
         Some((
             "accessibility",
-            "Open Desktop setup to allow Accessibility for this copy of AteliÃª.",
+            "Open Desktop setup to allow Accessibility for this copy of Ateliê.",
         ))
-    } else if message.starts_with("Open Desktop setup to allow Input Monitoring") {
+    } else if starts(&[
+        "Open Desktop setup to allow Input Monitoring",
+        "Abra a Configuração do desktop para permitir Monitoramento de Entrada",
+    ]) {
         Some((
             "input_monitoring",
-            "Open Desktop setup to allow Input Monitoring for this copy of AteliÃª.",
+            "Open Desktop setup to allow Input Monitoring for this copy of Ateliê.",
         ))
-    } else if message.starts_with("Enable screen context")
-        || message.starts_with("Enable screen access")
-        || message.starts_with("Turn on Read the active window")
-    {
+    } else if starts(&[
+        "Enable screen context",
+        "Enable screen access",
+        "Turn on Read the active window",
+        "Ative o contexto da tela",
+        "Ative o acesso à tela",
+        "Ative “Ler a janela ativa”",
+    ]) {
         Some((
             "screen_context",
-            "Enable screen access in AteliÃª's Desktop setup.",
+            "Enable screen access in Ateliê's Desktop setup.",
         ))
     } else if name == "run_desktop_task"
-        && (message.starts_with("Bring the source page to the front")
-            || message.starts_with("The source window changed.")
-            || message.starts_with("Closed 0 tabs. Bring the browser window"))
+        && starts(&[
+            "Bring the source page to the front",
+            "The source window changed.",
+            "Closed 0 tabs. Bring the browser window",
+            "Traga a página de origem para a frente",
+            "A janela de origem mudou.",
+            "Fechei 0 abas. Traga a janela do navegador",
+        ])
     {
         Some((
             "browser_source",
             "Bring the original browser window to the front and try again.",
         ))
     } else if name == "run_desktop_task"
-        && message.starts_with("The previous task is still closing")
+        && starts(&[
+            "The previous task is still closing",
+            "A tarefa anterior ainda está encerrando",
+        ])
     {
         Some((
             "desktop_busy",
             "The previous desktop task is still closing. Try again in a moment.",
         ))
-    } else if name == "run_desktop_task" && message.starts_with("Which items should I close?") {
+    } else if name == "run_desktop_task"
+        && starts(&["Which items should I close?", "Quais itens devo fechar?"])
+    {
         Some((
             "desktop_target",
             "Which items should I close? Specify the tabs or windows you mean.",
         ))
-    } else if message.starts_with("Screen capture unavailable") {
+    } else if starts(&["Screen capture unavailable", "Captura de tela indisponível"]) {
         Some((
             "screen_recording",
-            "Allow Screen Recording for this copy of AteliÃª.",
+            "Allow Screen Recording for this copy of Ateliê.",
         ))
     } else {
         None
@@ -313,13 +334,13 @@ async fn handshake(
         .insert("x-goog-api-key", keys.need("google")?.parse()?);
     let (mut ws, _) = connect_async_with_config(req, None, true)
         .await
-        .context("Gemini Live connection failed")?;
+        .context("Falha na conexão com o Gemini Live")?;
     ws.send(Message::Text(payload.to_string().into())).await?;
     while let Some(frame) = ws.next().await {
-        let message = frame.context("Gemini Live rejected the configuration")?;
+        let message = frame.context("O Gemini Live recusou a configuração")?;
         if let Message::Close(close) = message {
             bail!(
-                "Gemini Live closed during setup ({})",
+                "O Gemini Live fechou durante a configuração ({})",
                 close.map(|v| u16::from(v.code)).unwrap_or_default()
             )
         }
@@ -331,10 +352,10 @@ async fn handshake(
             return Ok(ws);
         }
         if reply.get("error").is_some() {
-            bail!("Gemini Live setup failed")
+            bail!("Falha na configuração do Gemini Live")
         }
     }
-    bail!("Voice session ended")
+    bail!("A sessão de voz terminou")
 }
 impl Voice {
     /// A test driver may further restrict tools. This never grants access,
@@ -364,7 +385,7 @@ impl Voice {
         let call = state
             .as_mut()
             .filter(|c| c.id == id && c.send.is_some())
-            .context("Call was cancelled")?;
+            .context("A chamada foi cancelada")?;
         call.ready = ready;
         Ok(())
     }
@@ -416,13 +437,13 @@ impl Voice {
         };
         match result {
             (Ok(saved), sender) => {
-                let answer = saved["answer"].as_str().unwrap_or("Workflow saved.");
+                let answer = saved["answer"].as_str().unwrap_or("Fluxo salvo.");
                 rt.event("notice", json!({"message":answer}));
                 if let Some(sender) = sender {
                     // Never send the workflow name or its steps to the speech model.
                     note_local_result(
                         &sender,
-                        "AteliÃª saved the requested workflow locally.".into(),
+                        "Ateliê saved the requested workflow locally.".into(),
                     );
                 }
                 true
@@ -448,18 +469,18 @@ impl Voice {
             let call = state
                 .as_ref()
                 .filter(|call| call.ready)
-                .context("Voice session closed")?;
+                .context("A sessão de voz foi encerrada")?;
             (call.send.clone(), call.chat.clone(), call.life.clone())
         };
         let result = tokio::select! { biased;
-            _ = life.cancelled() => bail!("Voice session closed"),
+            _ = life.cancelled() => bail!("A sessão de voz foi encerrada"),
             result = rt.choose_source_display(nonce, display, &chat) => result,
         }?;
         if let Some((sender, answer)) = sender
             .zip(result["answer"].as_str())
             .filter(|_| result["verified"] == true && !life.is_cancelled())
         {
-            let mut update = format!("Result from Hover’s local display picker. {answer}");
+            let mut update = format!("Result from Ateliê’s local display picker. {answer}");
             if let Some(follow_up) = result["follow_up_context"]["request"].as_str() {
                 update.push_str(&format!(
                     " If the caller asks to close those tabs, pass this follow-up to run_desktop_task: {follow_up}"
@@ -481,7 +502,7 @@ impl Voice {
                 .as_ref()
                 .is_some_and(|c| c.id == id && c.send.is_some() && !c.ready)
             {
-                ensure!(kind == "audio", "Voice reconnecting");
+                ensure!(kind == "audio", "Reconectando a voz");
                 return Ok(());
             }
             state
@@ -494,23 +515,23 @@ impl Voice {
                         c.send.clone()
                     }
                 })
-                .context("Voice session closed")?
+                .context("A sessão de voz foi encerrada")?
         };
         let value = match kind {
             "audio" => {
-                ensure!(payload.len() <= 16000, "Audio packet too large");
+                ensure!(payload.len() <= 16000, "Pacote de áudio grande demais");
                 json!({"realtimeInput":{"audio":{"mimeType":"audio/pcm;rate=16000","data":payload}}})
             }
             "end" => json!({"realtimeInput":{"audioStreamEnd":true}}),
             // A submitted text request is a complete user turn. The audio
             // transport below the UI remains a real-time stream.
             "text" => {
-                ensure!(!payload.trim().is_empty(), "Empty voice message");
+                ensure!(!payload.trim().is_empty(), "Mensagem de voz vazia");
                 json!({"clientContent":{"turns":[{"role":"user","parts":[{"text":short(payload,3000)}]}],"turnComplete":true}})
             }
-            _ => bail!("Invalid voice input"),
+            _ => bail!("Entrada de voz inválida"),
         };
-        sender.try_send(value).context("Voice channel is busy")?;
+        sender.try_send(value).context("O canal de voz está ocupado")?;
         Ok(())
     }
 
@@ -519,7 +540,7 @@ impl Voice {
         let call = state
             .as_mut()
             .filter(|s| s.id == id)
-            .context("Inactive session")?;
+            .context("Sessão inativa")?;
         let native = call.send.is_some();
         // A repeated or identifier-free stop must still preempt a full queue.
         if name == STOP {
@@ -538,7 +559,7 @@ impl Voice {
                 && !call_id.is_empty()
                 && call_id.len() <= 160
                 && !call.seen.contains_key(call_id),
-            "Duplicate or invalid voice request"
+            "Pedido de voz duplicado ou inválido"
         );
         let cancel = call.life.child_token();
         call.seen.insert(call_id.to_string(), cancel.clone());
@@ -580,7 +601,7 @@ impl Voice {
     ) -> Result<Value> {
         let native_tools = permit.native;
         if name == STOP {
-            ensure!(self.current(id), "Inactive session");
+            ensure!(self.current(id), "Sessão inativa");
             rt.stop_task();
             rt.cancel_pending_browser(&permit.chat);
             return Ok(json!({"stopped":true}));
@@ -594,7 +615,7 @@ impl Voice {
                 "voice",
                 json!({"id":id,"type":"tool","callId":permit.call_id,"name":name,"ok":false,"receipt":"stopped"}),
             );
-            bail!("Tool not available for this call")
+            bail!("Ferramenta indisponível nesta chamada")
         }
         #[cfg(feature = "desktop")]
         if name == "run_desktop_task"
@@ -606,7 +627,7 @@ impl Voice {
         {
             // The provider can request a tool before its final input transcript.
             // Keep this turn out of the desktop interlock while ASR selects the voice.
-            return Ok(json!({"message":"AteliÃª handles its own voice setting on this call."}));
+            return Ok(json!({"message":"Ateliê handles its own voice setting on this call."}));
         }
         let _session = rt.session()?;
         rt.event(
@@ -625,10 +646,10 @@ impl Voice {
                 let control = if name == "control_app_ui" {
                     ensure!(
                         args.as_object().is_some_and(|a| a.len() == 1),
-                        "Invalid panel request"
+                        "Pedido de painel inválido"
                     );
                     crate::controls::Control::Navigate {
-                        tab: args["tab"].as_str().context("Missing panel")?.into(),
+                        tab: args["tab"].as_str().context("Painel não informado")?.into(),
                     }
                 } else {
                     let next: crate::controls::Control = serde_json::from_value(args)?;
@@ -638,7 +659,7 @@ impl Voice {
                             crate::controls::Control::Navigate { .. }
                                 | crate::controls::Control::LoadImage { .. }
                         ),
-                        "Choose a canvas operation"
+                        "Escolha uma operação do canvas"
                     );
                     next
                 };
@@ -647,7 +668,7 @@ impl Voice {
                         .redactor
                         .secret(&serde_json::to_string(&control)?)
                         && rt.lock.state() == "idle",
-                    "Finish the active task or remove private text"
+                    "Termine a tarefa ativa ou remova o texto privado"
                 );
                 rt.ui.deliver(&control, &rt.sink).await
             } else {
@@ -658,9 +679,9 @@ impl Voice {
         let result = tokio::select! {biased;
             _=permit.cancel.cancelled()=>{
                 rt.event("voice",json!({"id":id,"type":"tool_cancelled","callId":permit.call_id,"name":name}));
-                bail!("Voice tool cancelled")
+                bail!("Ferramenta de voz cancelada")
             },
-            response=timeout(Duration::from_secs(85),rt.interruptible(task))=>response.context("Voice tool timed out").and_then(|v|v)
+            response=timeout(Duration::from_secs(85),rt.interruptible(task))=>response.context("A ferramenta de voz excedeu o tempo limite").and_then(|v|v)
         };
         rt.event(
             "voice",
@@ -689,14 +710,14 @@ impl Voice {
             .as_ref()
             .filter(|v| v.id == id)
             .and_then(|s| s.send.clone())
-            .context("Call closed")?;
+            .context("Chamada encerrada")?;
         let stops = calls.iter().any(|call| call["name"] == STOP);
         if stops {
             let permit = self.permit(id, "", STOP)?;
             rt.stop_task();
             rt.cancel_pending_browser(&permit.chat);
         }
-        ensure!(calls.len() <= 32, "Too many voice tools");
+        ensure!(calls.len() <= 32, "Ferramentas de voz demais");
         if calls.is_empty() {
             return Ok(());
         }
@@ -776,13 +797,13 @@ impl Voice {
     }
     fn reserve(&self, rt: &Runtime, which: Speech, id: Uuid) -> Result<Opening<'_>> {
         let mut state = self.call.lock().unwrap();
-        ensure!(state.is_none(), "A call is already active");
+        ensure!(state.is_none(), "Já existe uma chamada ativa");
         let connection = rt.session()?;
         let p = rt.preferences();
         p.require_network()?;
         ensure!(
             which == p.voice && which != Speech::Text,
-            "Voice settings changed. Try again."
+            "As configurações de voz mudaram. Tente novamente."
         );
         self.library.lock().unwrap().stop(None);
         let id = id.to_string();
@@ -814,7 +835,7 @@ impl Voice {
     pub async fn open_for(&self, rt: Arc<Runtime>, which: Speech, id: Uuid) -> Result<Value> {
         let mut opening = self.reserve(&rt, which, id)?;
         let info = tokio::select! {biased;
-            _=opening.life.cancelled()=>bail!("Call was cancelled"),
+            _=opening.life.cancelled()=>bail!("A chamada foi cancelada"),
             result=self.start(rt,which,&opening.id,opening.life.clone())=>result?
         };
         self.call
@@ -822,7 +843,7 @@ impl Voice {
             .unwrap()
             .as_mut()
             .filter(|s| s.id == opening.id)
-            .context("Call was cancelled")?
+            .context("A chamada foi cancelada")?
             .ready = which != Speech::Duplex;
         opening.connected = true;
         Ok(info)
@@ -837,7 +858,7 @@ impl Voice {
         let keys = rt.secrets();
         let prefs = rt.preferences();
         match which {
-            Speech::Text => bail!("Use the local command field"),
+            Speech::Text => bail!("Use o campo de comando local"),
             Speech::FishRealtime => self.open_realtime(rt, id, life).await,
             Speech::Fish => {
                 let service = Fish {
@@ -847,7 +868,7 @@ impl Voice {
                 let token = service
                     .session_with_voice(&prefs.agent_id, &prefs.fish_voice)
                     .await?;
-                ensure!(self.current(id), "Call was cancelled");
+                ensure!(self.current(id), "A chamada foi cancelada");
                 Ok(json!({"id":id,"token":token}))
             }
             Speech::Duplex => {
@@ -857,7 +878,7 @@ impl Voice {
                     .unwrap()
                     .as_mut()
                     .filter(|call| call.id == id)
-                    .context("Call was cancelled")?
+                    .context("A chamada foi cancelada")?
                     .rtc = Some(Arc::new(interaction));
                 // The provider interaction identifier and API key never enter the webview.
                 Ok(json!({"id":id}))
@@ -874,7 +895,7 @@ impl Voice {
                     ),
                 )
                 .await
-                .context("Voice handshake timed out")??;
+                .context("O handshake de voz excedeu o tempo limite")??;
                 let (mut writer, mut reader) = ws.split();
                 let (tx, mut rx) = mpsc::channel::<Value>(64);
                 let (audio_tx, mut audio_rx) = mpsc::channel::<Value>(128);
@@ -883,7 +904,7 @@ impl Voice {
                     let call = state
                         .as_mut()
                         .filter(|s| s.id == id)
-                        .context("Call was cancelled")?;
+                        .context("A chamada foi cancelada")?;
                     call.send = Some(tx);
                     call.audio = Some(audio_tx);
                     call.ready = true;
@@ -903,21 +924,21 @@ impl Voice {
                                 biased;
                                 _ = keepalive.tick() => {
                                     if started.elapsed() >= VOICE_MAX_DURATION {
-                                        bail!("Voice session reached the 30-minute safety limit");
+                                        bail!("A sessão de voz atingiu o limite de segurança de 30 minutos");
                                     }
                                     if last_activity.elapsed() >= VOICE_IDLE_TIMEOUT {
-                                        bail!("Voice session closed after 5 minutes of inactivity");
+                                        bail!("A sessão de voz foi encerrada após 5 minutos de inatividade");
                                     }
                                     timeout(VOICE_WRITE_TIMEOUT, writer.send(Message::Ping(Vec::new().into())))
                                         .await
-                                        .context("Voice keepalive timed out")??;
+                                        .context("O keepalive de voz excedeu o tempo limite")??;
                                 }
                                 msg = rx.recv() => match msg {
                                     Some(body) => {
                                         last_activity = tokio::time::Instant::now();
                                         timeout(VOICE_WRITE_TIMEOUT, writer.send(Message::Text(body.to_string().into())))
                                             .await
-                                            .context("Voice send timed out")??;
+                                            .context("O envio de voz excedeu o tempo limite")??;
                                     }
                                     None => { let _ = writer.close().await; break }
                                 },
@@ -930,13 +951,13 @@ impl Voice {
                                         // Drop buffered samples on a leg change. Keep the same
                                         // local call, cancellation token and tool ID registry.
                                         while audio_rx.try_recv().is_ok() {}
-                                        let socket = timeout(Duration::from_secs(16), connect(&keys, &prefs.gemini_voice, &prefs.gemini_locale, which, Some(&handle))).await.context("Reconnect timed out")??;
+                                        let socket = timeout(Duration::from_secs(16), connect(&keys, &prefs.gemini_voice, &prefs.gemini_locale, which, Some(&handle))).await.context("A reconexão excedeu o tempo limite")??;
                                         (writer, reader) = socket.split();
                                         while let Ok(msg) = rx.try_recv() {
                                             if msg.get("toolResponse").is_some() {
                                                 timeout(VOICE_WRITE_TIMEOUT, writer.send(Message::Text(msg.to_string().into())))
                                                     .await
-                                                    .context("Voice reconnect send timed out")??;
+                                                    .context("O envio após a reconexão de voz excedeu o tempo limite")??;
                                             }
                                         }
                                         last_activity = tokio::time::Instant::now();
@@ -944,11 +965,11 @@ impl Voice {
                                         rt.event("voice", json!({"type":"mode","mode":"listening","id":session}));
                                         continue
                                     }
-                                    let msg = packet.context("Voice session ended")?;
+                                    let msg = packet.context("A sessão de voz terminou")?;
                                     if msg.is_ping() {
                                         timeout(VOICE_WRITE_TIMEOUT, writer.send(Message::Pong(msg.into_data())))
                                             .await
-                                            .context("Voice pong timed out")??;
+                                            .context("O pong de voz excedeu o tempo limite")??;
                                         continue;
                                     }
                                     if msg.is_pong() { continue; }
@@ -956,7 +977,7 @@ impl Voice {
                                     last_activity = tokio::time::Instant::now();
                                     let frame: Value = serde_json::from_slice(&msg.into_data())?;
                                     if which == Speech::Gemini { checkpoint.observe(&frame); }
-                                    if frame.get("error").is_some() { bail!("Voice stream failed") }
+                                    if frame.get("error").is_some() { bail!("Falha no fluxo de voz") }
                                     if let Some(sc) = frame.get("serverContent") {
                                         if sc["interrupted"] == true { rt.event("voice", json!({"type":"interrupt","id":session})); }
                                         for (key, role) in [("inputTranscription", "user"), ("outputTranscription", "agent")] {
@@ -979,7 +1000,7 @@ impl Voice {
                                 Some(body) = audio_rx.recv() => {
                                     timeout(VOICE_WRITE_TIMEOUT, writer.send(Message::Text(body.to_string().into())))
                                         .await
-                                        .context("Voice audio send timed out")??;
+                                        .context("O envio de áudio de voz excedeu o tempo limite")??;
                                 }
                             }
                         }
@@ -1010,7 +1031,7 @@ mod tests {
     use crate::{engine::Network, platform::Native, settings::Prefs};
     #[test]
     fn voice_forwards_only_known_access_failures() {
-        let blocked = anyhow::anyhow!("Allow Accessibility for AteliÃª to read controls. You can still open apps and search the web.");
+        let blocked = anyhow::anyhow!("Permita Acessibilidade para o Ateliê ler os controles. Você ainda pode abrir apps e pesquisar na web.");
         let (code, instruction) = access_error("inspect_screen", &blocked).unwrap();
         assert_eq!(code, "accessibility");
         assert!(instruction.contains("this copy"));
@@ -1028,6 +1049,10 @@ mod tests {
         assert_eq!(receipt("run_desktop_task", &Err(private)), "stopped");
         let unsupported = anyhow::anyhow!("Screen capture unavailable");
         assert!(access_error("save_memory", &unsupported).is_none());
+        let english = anyhow::anyhow!("Allow Accessibility for Ateliê to read controls.");
+        assert_eq!(receipt("inspect_screen", &Err(english)), "accessibility");
+        let capture = anyhow::anyhow!("Captura de tela indisponível. Verifique a permissão de Gravação de Tela.");
+        assert_eq!(receipt("inspect_screen", &Err(capture)), "screen_recording");
     }
 
     #[test]
@@ -1286,7 +1311,7 @@ mod tests {
             assert_eq!(rt.lock.state(), "idle");
             assert_eq!(
                 voice_change["message"],
-                "AteliÃª handles its own voice setting on this call."
+                "Ateliê handles its own voice setting on this call."
             );
         }
         let goal = "Open every post in a brand new tab on my feed that's not a pinned post.";
@@ -1381,7 +1406,7 @@ mod tests {
             let text = update["clientContent"]["turns"][0]["parts"][0]["text"]
                 .as_str()
                 .unwrap();
-            assert!(text.contains("Opened 1 post in a new tab."));
+            assert!(text.contains("Abri 1 post em uma nova aba."));
             assert!(text.contains("Close the tabs you just opened"));
             assert!(voice.choose_source_display(&rt, nonce, 5).await.is_err());
             assert_eq!(

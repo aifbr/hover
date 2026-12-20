@@ -118,7 +118,7 @@ pub(super) fn engagement_summary(goal: &str, rows: &[Value]) -> Option<String> {
         let others = ["views", "likes", "reposts"]
             .into_iter()
             .filter(|name| *name != metric)
-            .filter_map(|name| winner[name].as_u64().map(|count| format!("{count} {name}")))
+            .filter_map(|name| winner[name].as_u64().map(|count| format!("{count} {}", metric_name(name))))
             .collect::<Vec<_>>();
         let extra = if others.is_empty() {
             String::new()
@@ -126,16 +126,26 @@ pub(super) fn engagement_summary(goal: &str, rows: &[Value]) -> Option<String> {
             format!(" ({})", others.join(", "))
         };
         Some(format!(
-            "{} led the {} checked posts with {best} {metric}{extra}.",
+            "{} liderou os {} posts conferidos com {best} {}{extra}.",
             names[0],
-            rows.len()
+            rows.len(),
+            metric_name(metric)
         ))
     } else {
         Some(format!(
-            "{} tied at {best} {metric} among the {} checked posts.",
+            "{} empataram com {best} {} entre os {} posts conferidos.",
             names.join(", "),
+            metric_name(metric),
             rows.len()
         ))
+    }
+}
+
+fn metric_name(metric: &str) -> &str {
+    match metric {
+        "views" => "visualizações",
+        "likes" => "curtidas",
+        other => other,
     }
 }
 
@@ -269,8 +279,8 @@ impl Run<'_> {
             // A timeout must never restart the workflow or resubmit the prompt.
             self.log(
                 "observed",
-                "Using verified browser state",
-                "Decision 2 unavailable",
+                "Usando o estado verificado do navegador",
+                "Decision 2 indisponível",
                 Some(&frame),
                 None,
                 None,
@@ -286,10 +296,10 @@ impl Run<'_> {
             ..agent::window_pick(&choice)
         };
         let message = match choice.as_str() {
-            "ask_grok" => "Asking Grok",
-            "wait" => "Waiting for Grok",
-            "inspect" => "Inspecting linked post",
-            _ => "Comparing checked posts",
+            "ask_grok" => "Perguntando ao Grok",
+            "wait" => "Aguardando o Grok",
+            "inspect" => "Inspecionando o post vinculado",
+            _ => "Comparando os posts conferidos",
         };
         self.log(
             "observed",
@@ -304,7 +314,7 @@ impl Run<'_> {
         }
         ensure!(
             choice == expected && confidence >= 0.5,
-            "Decision 2 could not confirm the next step. Stopped without repeating an action."
+            "O Decision 2 não conseguiu confirmar o próximo passo. Parei sem repetir nenhuma ação."
         );
         Ok(())
     }
@@ -336,12 +346,12 @@ impl Run<'_> {
         let front = tokio::task::spawn_blocking(move || dev.post_info(pid)).await??;
         ensure!(
             front.pid == pid && front.document == expected_url,
-            "Tab changed. Stopped before opening another post."
+            "A aba mudou. Parei antes de abrir outro post."
         );
         self.step += 1;
         self.log(
             "research",
-            &format!("Checking post {} of {count}", checked + 1),
+            &format!("Conferindo o post {} de {count}", checked + 1),
             url,
             None,
             None,
@@ -354,7 +364,7 @@ impl Run<'_> {
         let launch = self.launch(c, destination, None, 0., false).await?;
         ensure!(
             launch.pid == Some(pid),
-            "Could not verify the post in the same browser. Stopped before reading another page."
+            "Não foi possível verificar o post no mesmo navegador. Parei antes de ler outra página."
         );
         let start = Instant::now();
         let mut poll_ms: u64 = 70;
@@ -371,12 +381,12 @@ impl Run<'_> {
             {
                 ensure!(
                     frame.window.pid == pid && (frame.window.id == 0 || frame.window.id == window),
-                    "Focus changed. Post inspection stopped."
+                    "O foco mudou. A inspeção do post parou."
                 );
                 let view = self.check_agent_frame(self.engine.check_observation(frame, scan)?)?;
                 ensure!(
                     view.x_page.url == url,
-                    "The active tab changed. Post inspection stopped."
+                    "A aba ativa mudou. A inspeção do post parou."
                 );
                 if let Some(mut row) = post_data(&view, url).filter(|row| {
                     !need_engagement
@@ -394,7 +404,7 @@ impl Run<'_> {
             }
             ensure!(
                 start.elapsed().as_secs() < 9,
-                "The post did not load in X. I could not verify its contents."
+                "O post não carregou no X. Não consegui verificar o conteúdo."
             );
             tokio::time::sleep(Duration::from_millis(poll_ms)).await;
             poll_ms = (poll_ms + 30).min(165);
@@ -402,14 +412,14 @@ impl Run<'_> {
     }
     fn grok_submission(&mut self, verified: bool) -> Result<Value> {
         let answer = if verified {
-            "Grok has your prompt. The conversation is open in the browser."
+            "O Grok recebeu seu prompt. A conversa está aberta no navegador."
         } else {
-            "I pressed Enter in Grok after checking your prompt. Check the browser for the reply."
+            "Apertei Enter no Grok depois de conferir seu prompt. Veja a resposta no navegador."
         };
         self.log(
             if verified { "verified" } else { "unverified" },
             answer,
-            "No retry sent",
+            "Nenhuma nova tentativa enviada",
             None,
             None,
             None,
@@ -420,7 +430,7 @@ impl Run<'_> {
         self.ready().await?;
         for (attempt, wait_ms) in [50u64, 100, 200, 0].into_iter().enumerate() {
             match self.agent_observation(false, Some((pid, wid))).await {
-                Err(e) if attempt < 3 && e.to_string() == "Front window changed during capture" => {
+                Err(e) if attempt < 3 && e.to_string() == "A janela da frente mudou durante a captura" => {
                     tokio::time::sleep(Duration::from_millis(wait_ms)).await;
                 }
                 result => return result,
@@ -435,10 +445,10 @@ impl Run<'_> {
         delegated: Option<&str>,
     ) -> Result<Value> {
         c.p.require_network()?;
-        self.via = "Grok · X in browser".into();
+        self.via = "Grok · X no navegador".into();
         ensure!(
             goal.len() < 1100,
-            "Shorten the search question before sending it to Grok."
+            "Encurte a pergunta antes de enviá-la ao Grok."
         );
         if self.mode.drives_desktop() {
             self.engine.device.require_control()?;
@@ -466,7 +476,7 @@ impl Run<'_> {
         };
         ensure!(
             !current || existing.is_some(),
-            "Bring the Grok reply to the front first."
+            "Traga a resposta do Grok para a frente primeiro."
         );
         let pid = if let Some(pid) = existing {
             pid
@@ -478,7 +488,7 @@ impl Run<'_> {
                 return Ok(launch.value);
             }
             launch.pid.context(
-                "I could not verify the Grok page in the browser. Check X sign-in. No prompt sent.",
+                "Não consegui verificar a página do Grok no navegador. Confira o login no X. Nenhum prompt enviado.",
             )?
         };
         let (window, old) = if current {
@@ -487,8 +497,8 @@ impl Run<'_> {
             self.step = 2;
             self.log(
                 "research",
-                "Finding Grok’s prompt field",
-                "X in browser",
+                "Procurando o campo de prompt do Grok",
+                "X no navegador",
                 None,
                 None,
                 None,
@@ -500,7 +510,7 @@ impl Run<'_> {
                 if composer(&view).is_some() {
                     break view;
                 }
-                ensure!(started.elapsed().as_secs()<12,"No empty Grok prompt field found. Check X sign-in and any unsent draft. No input sent.");
+                ensure!(started.elapsed().as_secs()<12,"Nenhum campo de prompt vazio do Grok encontrado. Confira o login no X e rascunhos não enviados. Nenhuma entrada enviada.");
                 tokio::time::sleep(Duration::from_millis(composer_wait)).await;
                 composer_wait = (composer_wait + 45).min(240);
             };
@@ -559,11 +569,11 @@ impl Run<'_> {
         self.engine.lock.hands_off(self.ticket);
         self.log(
             "research",
-            "Waiting for Grok",
+            "Aguardando o Grok",
             if current {
-                "Reading this reply"
+                "Lendo esta resposta"
             } else {
-                "Prompt sent once"
+                "Prompt enviado uma vez"
             },
             None,
             None,
@@ -585,7 +595,7 @@ impl Run<'_> {
             let frame = self.grok_frame(pid, window).await?;
             ensure!(
                 on_grok(&frame.x_page.url),
-                "Grok lost focus. I stopped without repeating the request."
+                "O Grok perdeu o foco. Parei sem repetir o pedido."
             );
             if frame.x_page.url != GROK {
                 if response_url.is_empty() {
@@ -593,7 +603,7 @@ impl Run<'_> {
                 }
                 ensure!(
                     frame.x_page.url == response_url,
-                    "Grok conversation changed. Stopped before opening links."
+                    "A conversa do Grok mudou. Parei antes de abrir links."
                 );
             }
             let links = status_links(&frame.x_page)
@@ -622,7 +632,7 @@ impl Run<'_> {
             {
                 break last;
             }
-            ensure!(start.elapsed().as_secs()<90,"Grok did not return usable post links in time. The conversation remains open. No retry sent.");
+            ensure!(start.elapsed().as_secs()<90,"O Grok não retornou links de posts utilizáveis a tempo. A conversa continua aberta. Nenhuma nova tentativa enviada.");
             let next_wait = if streaming && last.is_empty() {
                 480
             } else {
@@ -667,7 +677,7 @@ impl Run<'_> {
                 Err(error) => return Err(error),
             }
         }
-        ensure!(!rows.is_empty(), "No posts could be verified.");
+        ensure!(!rows.is_empty(), "Nenhum post pôde ser verificado.");
         self.engine.lock.hands_off(self.ticket);
         if interruption.is_none() {
             if let Err(error) = self
@@ -742,10 +752,10 @@ mod tests {
         ];
         assert!(engagement_summary("Which got the most attention?", &rows)
             .unwrap()
-            .starts_with("@example led"));
+            .starts_with("@example liderou"));
         assert!(engagement_summary("Which got the most likes?", &rows)
             .unwrap()
-            .starts_with("@other led"));
+            .starts_with("@other liderou"));
         assert!(engagement_summary("Which got the most reposts?", &rows).is_none());
     }
     #[test]

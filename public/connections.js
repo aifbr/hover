@@ -9,48 +9,48 @@ const services = {
   firecrawl: 'Firecrawl',
   anthropic: 'Anthropic',
   openai: 'OpenAI',
-  compatible: 'Compatible API',
+  compatible: 'API compatível',
 }
 const permissionNames = {
-  accessibility: 'Accessibility',
-  monitor: 'Input monitoring',
-  capture: 'Screen recording',
-  microphone: 'Microphone',
+  accessibility: 'Acessibilidade',
+  monitor: 'Monitoramento de Entrada',
+  capture: 'Gravação de Tela',
+  microphone: 'Microfone',
 }
 const sections = {
-  planner: 'Execution',
-  voice: 'Voice',
-  permissions: 'Desktop access',
-  keys: 'API keys',
-  integrations: 'Integrations',
+  planner: 'Execução',
+  voice: 'Voz',
+  permissions: 'Acesso ao computador',
+  keys: 'Chaves de API',
+  integrations: 'Integrações',
 }
 const field = (key, title, hint = '', more = '') =>
   `<label>${title}<input id="${key}" placeholder="${hint}" autocomplete="off" ${more}></label>`
-const consent = () => `<div class="group"><h2>Desktop access</h2>
-${sw('screen', 'Read the active window', 'Allow your model and Decision 2 to see the window title and control labels. OCR can read custom controls.')}
-${sw('incognito_shield', 'Incognito shield', 'Avoid reading anything in Incognito, InPrivate or Private Browsing windows: no text, controls, URLs or screenshots.')}
-${sw('pixels', 'Include window images', 'Share a screenshot when possible. Hide private content before you start.')}
-${sw('thumbnails', 'Save local previews', 'Keep small screenshots in your activity log. Exports include these images.')}
+const consent = () => `<div class="group"><h2>Acesso ao computador</h2>
+${sw('screen', 'Ler a janela ativa', 'Permite que seu modelo e o Decision 2 vejam o título da janela e os rótulos dos controles. O OCR lê controles personalizados.')}
+${sw('incognito_shield', 'Proteção de janela anônima', 'Não lê nada em janelas anônimas, InPrivate ou de navegação privada: nem texto, controles, URLs ou capturas.')}
+${sw('pixels', 'Incluir imagens da janela', 'Envia uma captura de tela quando possível. Esconda conteúdo privado antes de começar.')}
+${sw('thumbnails', 'Salvar prévias locais', 'Guarda capturas pequenas no seu registro de atividade. As exportações incluem essas imagens.')}
 </div>
-<div class="group"><h2>System permissions</h2><p class="hint">Desktop control uses Accessibility and Input Monitoring. Access updates automatically. Images and voice are optional.</p>
-<div class="provider-line" id="repair-access" hidden><span><strong>Already enabled?</strong><small>Remove the old AteliÃª entry, then add this copy.</small></span><button type="button" class="soft" data-action="reveal-app">Show AteliÃª in Finder</button></div>
+<div class="group"><h2>Permissões do sistema</h2><p class="hint">O controle do computador usa Acessibilidade e Monitoramento de Entrada. O acesso atualiza sozinho. Imagens e voz são opcionais.</p>
+<div class="provider-line" id="repair-access" hidden><span><strong>Já está ativo?</strong><small>Troque a entrada antiga do Ateliê por esta cópia.</small></span><button type="button" class="soft" data-action="reveal-app">Mostrar Ateliê no Finder</button></div>
 ${Object.entries(permissionNames)
   .map(
     ([kind, title]) =>
-      `<div class="provider-line"><span><strong>${title}</strong><small id="permission-${kind}">Checking</small></span><button class="soft" data-permission="${kind}" type="button">Open settings ${icon('arrow-square-out')}</button></div>`,
+      `<div class="provider-line"><span><strong>${title}</strong><small id="permission-${kind}">Verificando</small></span><button class="soft" data-permission="${kind}" type="button">Abrir ajustes ${icon('arrow-square-out')}</button></div>`,
   )
   .join('')}
 </div>`
 function form() {
-  return `${header('Connections', 'Choose what runs tasks, answers questions and searches the web.', `<button data-action="refresh" class="soft">${icon('arrow-clockwise')} Refresh</button>`)}
-    <div class="config-tabs" aria-label="Connection settings" role="tablist">${Object.entries(sections)
+  return `${header('Conexões', 'Escolha o que executa tarefas, responde perguntas e pesquisa na web.', `<button data-action="refresh" class="soft">${icon('arrow-clockwise')} Atualizar</button>`)}
+    <div class="config-tabs" aria-label="Ajustes de conexão" role="tablist">${Object.entries(sections)
       .map(
         ([name, label]) =>
           `<button class="tab" id="choose-${name}" role="tab" aria-controls="settings-${name}" data-panel="${name}">${label}</button>`,
       )
       .join('')}</div>
     ${pendingLogin()}
-    <form id="preferences" aria-label="Connection preferences"><div class="group-wrap">
+    <form id="preferences" aria-label="Preferências de conexão"><div class="group-wrap">
     <div data-section="planner">${providerForm()}</div>
     <div data-section="voice" hidden>
        <div class="group voice-setup">
@@ -60,43 +60,43 @@ function form() {
          <span id="audio-capabilities"></span>
        </aside>
        <div class="voice-fields">
-       <div class="field-grid"><label>Service${select('voice', voices, 'Voice service')}</label><label>Microphone${select('mic', { '': 'System default' }, 'Microphone')}</label></div>
-        <div id="mic-options">${sw('direct_mic', 'Direct input', 'Boost quiet interfaces. Use headphones and system default for a Mac studio mic on input 1.')}</div>
-        <div id="fish-voice">${field('fish_voice', 'Voice ID', 'Account default')}</div>
-        <p class="hint" id="fish-live-note" hidden>Uses Fish Realtime1-Mini with a Fish API key. No private agent required. Connected time is billed even on mute. Audio, tool results and transcripts go to Fish under your account’s retention settings.</p>
+       <div class="field-grid"><label>Serviço${select('voice', voices, 'Serviço de voz')}</label><label>Microfone${select('mic', { '': 'Padrão do sistema' }, 'Microfone')}</label></div>
+        <div id="mic-options">${sw('direct_mic', 'Entrada direta', 'Aumenta interfaces com sinal baixo. Use fones e o padrão do sistema para um microfone de estúdio no Mac na entrada 1.')}</div>
+        <div id="fish-voice">${field('fish_voice', 'ID de voz', 'Padrão da conta')}</div>
+        <p class="hint" id="fish-live-note" hidden>Usa o Fish Realtime1-Mini com uma chave de API do Fish. Não precisa de agente privado. O tempo conectado é cobrado mesmo no mudo. Áudio, resultados de ferramentas e transcrições vão para o Fish conforme a retenção da sua conta.</p>
         <div id="agent">
-          <p class="hint">Calls use your Fish Audio account balance.</p>
-          <div class="field-grid">${field('agent_id', 'Private agent ID', 'Created during setup')}</div>
-          <p class="hint">Setup connects six local tools to a private agent. Recording stays off.</p>
-          <div class="button-row"><button class="soft" type="button" data-action="setup-agent">Set up private agent</button><button type="button" class="soft" data-action="verify-agent">Verify agent</button></div>
+          <p class="hint">As chamadas usam o saldo da sua conta Fish Audio.</p>
+          <div class="field-grid">${field('agent_id', 'ID do agente privado', 'Criado na configuração')}</div>
+          <p class="hint">A configuração liga seis ferramentas locais a um agente privado. A gravação fica desligada.</p>
+          <div class="button-row"><button class="soft" type="button" data-action="setup-agent">Configurar agente privado</button><button type="button" class="soft" data-action="verify-agent">Verificar agente</button></div>
         </div>
         ${geminiSettings()}
-        <p class="hint" id="text-hint" hidden>Type a command or use dictation in the command field.</p>
+        <p class="hint" id="text-hint" hidden>Digite um comando ou use o ditado no campo de comando.</p>
        </div>
       </div>
     </div>
     <div data-section="permissions" hidden>${consent()}</div>
     <div data-section="keys" hidden>
-      <div class="group"><h2>API keys</h2><p class="hint">New keys are stored in your system credential manager. Removing one restores any key in your home environment file. Saved keys are never displayed.</p><p class="hint" id="bound-key"></p>
+      <div class="group"><h2>Chaves de API</h2><p class="hint">Chaves novas ficam no gerenciador de credenciais do sistema. Remover uma restaura a chave do seu arquivo de ambiente na pasta pessoal. Chaves salvas nunca são exibidas.</p><p class="hint" id="bound-key"></p>
         ${Object.entries(services)
           .map(
             ([key, title]) =>
-              `<div class="provider-line"><span><strong>${key === 'firecrawl' ? fireIcon : ''}${title}</strong><small id="key-${key}"></small></span><button class="soft" data-key="${key}" type="button">Manage key</button></div>`,
+              `<div class="provider-line"><span><strong>${key === 'firecrawl' ? fireIcon : ''}${title}</strong><small id="key-${key}"></small></span><button class="soft" data-key="${key}" type="button">Gerenciar chave</button></div>`,
           )
           .join('')}
       </div>
     </div>
     <div data-section="integrations" hidden>
-      <div class="group"><h2>Memory and Workspace</h2>
-        ${sw('embedding', 'Semantic memory search', 'Generate vectors with Google Embedding 2. Saved facts and search terms go to Google. Keyword search stays local.')}
-        ${sw('allow-workspace', 'Enable Google Workspace', 'Use your local Workspace CLI for mail and calendar. Drafts require a separate review.')}
+      <div class="group"><h2>Memória e Workspace</h2>
+        ${sw('embedding', 'Busca semântica na memória', 'Gera vetores com o Google Embedding 2. Fatos salvos e termos de busca vão para o Google. A busca por palavra-chave fica local.')}
+        ${sw('allow-workspace', 'Ativar Google Workspace', 'Usa o Workspace CLI local para e-mail e agenda. Rascunhos pedem uma revisão separada.')}
         <p id="gws-status" class="hint"></p>
-        <div class="button-row"><button data-login="gws" type="button" class="soft" id="login-workspace" hidden>Sign in with Google ${icon('arrow-square-out')}</button><span class="hint" id="gws-note" hidden>Requests read access to Gmail and Calendar.</span></div>
+        <div class="button-row"><button data-login="gws" type="button" class="soft" id="login-workspace" hidden>Entrar com Google ${icon('arrow-square-out')}</button><span class="hint" id="gws-note" hidden>Pede acesso de leitura ao Gmail e à Agenda.</span></div>
       </div>
       ${bridgeForm()}
-      <div class="group"><h2>Local profile</h2><div class="field-grid">${field('display_name', 'Display name', 'Optional', 'maxlength="32"') + field('timezone', 'Time zone', 'local', 'maxlength="64"')}</div><p class="hint">Use local for the system time zone, or enter an IANA name such as Europe/London.</p></div><div class="group"><h2>Application</h2><div class="button-row"><button class="quiet" type="button" data-action="licenses">Interface licenses</button><button type="button" class="soft danger push" data-action="quit">Quit AteliÃª</button></div></div>
+      <div class="group"><h2>Perfil local</h2><div class="field-grid">${field('display_name', 'Nome de exibição', 'Opcional', 'maxlength="32"') + field('timezone', 'Fuso horário', 'local', 'maxlength="64"')}</div><p class="hint">Use local para o fuso do sistema ou digite um nome IANA, como America/Sao_Paulo.</p></div><div class="group"><h2>Aplicativo</h2><div class="button-row"><button class="quiet" type="button" data-action="licenses">Licenças da interface</button><button type="button" class="soft danger push" data-action="quit">Sair do Ateliê</button></div></div>
     </div>
-    </div><footer class="save-bar"><span class="hint" id="save-hint">Changes apply when you save.</span><div class="button-row"><button type="button" class="quiet" id="discard-settings" data-action="discard" hidden>Discard</button><button class="primary">Save settings ${icon('check')}</button></div></footer>
+    </div><footer class="save-bar"><span class="hint" id="save-hint">As mudanças valem quando você salva.</span><div class="button-row"><button type="button" class="quiet" id="discard-settings" data-action="discard" hidden>Descartar</button><button class="primary">Salvar ajustes ${icon('check')}</button></div></footer>
     </form>`
 }
 export function connections({ send, save, refresh, current, notify, protect }) {
@@ -108,14 +108,14 @@ export function connections({ send, save, refresh, current, notify, protect }) {
     pcm = !!window.AudioWorkletNode
   const portraits = {
     fish_realtime: [
-      'Speech to speech',
-      'Talk naturally or interrupt. Fish hears your voice directly and can use your tools.',
+      'Fala para fala',
+      'Fale à vontade ou interrompa. O Fish ouve sua voz direto e pode usar suas ferramentas.',
     ],
-    fish: ['Full duplex', 'Fish Audio uses Live 3. You can interrupt and change direction while it speaks.'],
-    duplex: ['Full duplex', 'Talk and listen at the same time. Optimized for English.'],
-    gemini: ['Multilingual', 'Pick a voice and an accent for everyday conversation.'],
-    gemini4: ['Classic Live', 'Keep the previous Gemini voice experience.'],
-    text: ['Text only', 'Use the keyboard with no cloud voice session.'],
+    fish: ['Full duplex', 'O Fish Audio usa o Live 3. Você pode interromper e mudar de rumo enquanto ele fala.'],
+    duplex: ['Full duplex', 'Fale e ouça ao mesmo tempo. Otimizado para inglês.'],
+    gemini: ['Multilíngue', 'Escolha uma voz e um sotaque para a conversa do dia a dia.'],
+    gemini4: ['Live clássico', 'Mantém a experiência de voz anterior do Gemini.'],
+    text: ['Só texto', 'Use o teclado sem sessão de voz na nuvem.'],
   }
   let dirty = false,
     activePanel = 'planner',
@@ -179,17 +179,17 @@ export function connections({ send, save, refresh, current, notify, protect }) {
     const supported = micReady && (voice === 'fish' ? rtc : voice === 'duplex' ? rtc || pcm : pcm)
     const badge = $('#audio-capabilities')
     badge.textContent =
-      voice === 'text' ? 'Microphone off' : supported ? 'Audio supported' : 'Audio unavailable'
+      voice === 'text' ? 'Microfone desligado' : supported ? 'Áudio suportado' : 'Áudio indisponível'
     badge.dataset.ready = voice === 'text' ? 'off' : String(supported)
-    badge.title = supported ? 'Checks browser audio features. You still need microphone access.' : ''
+    badge.title = supported ? 'Confere os recursos de áudio do navegador. Você ainda precisa liberar o microfone.' : ''
     $('#fish-voice').hidden = !['fish', 'fish_realtime'].includes(voice)
     $('#fish-live-note').hidden = voice !== 'fish_realtime'
     $('#agent').hidden = voice !== 'fish'
     $('#gemini-audio').hidden = !googleVoice(voice)
     $('#gemini-mode').textContent =
       voice === 'duplex'
-        ? 'Audio only. Google bills connected time, even on mute. End the call to stop billing.'
-        : 'Press Space to interrupt a reply. Your mic pauses during playback to prevent echo.'
+        ? 'Só áudio. O Google cobra o tempo conectado, mesmo no mudo. Encerre a chamada para parar a cobrança.'
+        : 'Aperte Espaço para interromper uma resposta. Seu microfone pausa durante a reprodução para evitar eco.'
     $('#text-hint').hidden = voice !== 'text'
     $('#mic').disabled = voice === 'text'
     $('#mic-options').hidden = voice === 'text'
@@ -199,28 +199,28 @@ export function connections({ send, save, refresh, current, notify, protect }) {
   const render = (s = current(), force = false) => {
     if (!s?.prefs) return
     const source = {
-      vault: 'System credential store',
-      home: 'Home configuration',
-      environment: 'Process environment',
+      vault: 'Credenciais do sistema',
+      home: 'Configuração da pasta pessoal',
+      environment: 'Ambiente do processo',
     }
     for (const name in services)
-      $('#key-' + name).textContent = s.keys[name] ? source[s.sources?.[name]] || 'Key available' : 'No key'
+      $('#key-' + name).textContent = s.keys[name] ? source[s.sources?.[name]] || 'Chave disponível' : 'Sem chave'
     $('#bound-key').textContent =
-      'Compatible API keys are bound to the saved address ' + s.prefs.compatible_url
+      'Chaves da API compatível ficam presas ao endereço salvo ' + s.prefs.compatible_url
     if (s.router_key && !s.keys.compatible)
-      $('#key-compatible').textContent = 'OpenRouter key · Default endpoint only'
+      $('#key-compatible').textContent = 'Chave OpenRouter · Só o endpoint padrão'
     for (const name in permissionNames)
       $('#permission-' + name).textContent = s.permissions[name]
-        ? 'Available'
+        ? 'Disponível'
         : name === 'monitor' && s.permissions.monitor_allowed
-          ? 'Reconnecting'
-          : 'Off'
+          ? 'Reconectando'
+          : 'Desligado'
     $('#repair-access').hidden =
       !s.can_reveal ||
       (s.permissions.accessibility && (s.permissions.monitor || s.permissions.monitor_allowed))
     if (!force && dirty) {
       if (version && s.settings_id !== version)
-        $('#save-hint').textContent = 'Settings changed. Discard this draft to reload.'
+        $('#save-hint').textContent = 'Os ajustes mudaram. Descarte este rascunho para recarregar.'
       return
     }
     version = s.settings_id
@@ -236,7 +236,7 @@ export function connections({ send, save, refresh, current, notify, protect }) {
               v,
               k.endsWith('_profile') || ['gemini_locale', 'gemini_voice', 'duplex_voice'].includes(k)
                 ? v
-                : 'Previously selected',
+                : 'Escolhido antes',
             ),
           )
         el.value = v
@@ -244,7 +244,7 @@ export function connections({ send, save, refresh, current, notify, protect }) {
     }
     dirty = false
     $('#discard-settings').hidden = true
-    $('#save-hint').textContent = 'Changes apply when you save.'
+    $('#save-hint').textContent = 'As mudanças valem quando você salva.'
     change()
   }
   function values() {
@@ -262,13 +262,13 @@ export function connections({ send, save, refresh, current, notify, protect }) {
     return next
   }
   async function commit() {
-    if (!$('#preferences').reportValidity()) throw Error('Please check your settings.')
+    if (!$('#preferences').reportValidity()) throw Error('Confira seus ajustes.')
     const v = values()
     if (v.timezone && v.timezone !== 'local') {
       try {
         new Intl.DateTimeFormat([], { timeZone: v.timezone })
       } catch {
-        throw Error('Enter a valid time zone or use local.')
+        throw Error('Digite um fuso horário válido ou use local.')
       }
     } else v.timezone = 'local'
     $('#preferences').inert = true
@@ -291,11 +291,11 @@ export function connections({ send, save, refresh, current, notify, protect }) {
           provider.health(v)
           const enabled = current().prefs.workspace
           $('#gws-status').textContent = !v.gws
-            ? 'Install the Workspace CLI to sign in.'
+            ? 'Instale o Workspace CLI para entrar.'
             : !enabled
-              ? 'Workspace installed. Enable and save to check sign-in.'
-              : (v.workspace_signed_in ? 'Signed in to Workspace. ' : 'Sign in with the Workspace CLI. ') +
-                (v.drafts ? 'Draft helper installed.' : 'Draft helper missing.')
+              ? 'Workspace instalado. Ative e salve para conferir o login.'
+              : (v.workspace_signed_in ? 'Conectado ao Workspace. ' : 'Entre com o Workspace CLI. ') +
+                (v.drafts ? 'Assistente de rascunho instalado.' : 'Falta o assistente de rascunho.')
           $('#gws-note').hidden = $('#login-workspace').hidden = !enabled || !v.gws || v.workspace_signed_in
         })
         .catch((error) => {
@@ -306,13 +306,13 @@ export function connections({ send, save, refresh, current, notify, protect }) {
         if (generation !== id) return
         const prev = $('#mic').value
         $('#mic').innerHTML =
-          option('', 'System default') +
+          option('', 'Padrão do sistema') +
           devices
             .filter((x) => x.kind === 'audioinput' && x.deviceId)
-            .map((x, i) => option(x.deviceId, x.label || 'Input ' + (i + 1)))
+            .map((x, i) => option(x.deviceId, x.label || 'Entrada ' + (i + 1)))
             .join('')
         if (prev && !Array.from($('#mic').options).some((o) => o.value === prev))
-          $('#mic').insertAdjacentHTML('beforeend', option(prev, 'Saved input'))
+          $('#mic').insertAdjacentHTML('beforeend', option(prev, 'Entrada salva'))
         $('#mic').value = prev
       }),
     ])
@@ -323,19 +323,19 @@ export function connections({ send, save, refresh, current, notify, protect }) {
       ($('#compatible_url').value.trim() !== current().prefs.compatible_url ||
         $('#compatible_protocol').value !== current().prefs.compatible_protocol)
     ) {
-      notify('Save the endpoint before managing its key.', true)
+      notify('Salve o endpoint antes de gerenciar a chave dele.', true)
       return
     }
     const expected = current().settings_id
     const dialog = $('#dialog')
-    dialog.innerHTML = `<form id="credential"><h2>${services[name]} key</h2><p class="hint">Use a separate key for each service. Your existing key stays hidden.</p>${name === 'compatible' ? '<p class="hint">For ' + safe(current().prefs.compatible_url) + '</p>' : ''}<input type="password" required autocomplete="off" maxlength="2048" placeholder="Paste key" aria-label="New API key"><div class="button-row"><button class="quiet danger" type="button" id="remove-key">Remove saved key</button><button type="button" class="soft push" id="cancel-key">Cancel</button><button class="primary">Save key</button></div></form>`
+    dialog.innerHTML = `<form id="credential"><h2>Chave ${services[name]}</h2><p class="hint">Use uma chave separada para cada serviço. Sua chave atual continua oculta.</p>${name === 'compatible' ? '<p class="hint">Para ' + safe(current().prefs.compatible_url) + '</p>' : ''}<input type="password" required autocomplete="off" maxlength="2048" placeholder="Cole a chave" aria-label="Nova chave de API"><div class="button-row"><button class="quiet danger" type="button" id="remove-key">Remover chave salva</button><button type="button" class="soft push" id="cancel-key">Cancelar</button><button class="primary">Salvar chave</button></div></form>`
     const update = (value) =>
       protect(null, async () => {
         $('#credential input').value = ''
         dialog.close()
         await send('key', { name, value, expected })
         await refresh()
-        notify(value ? 'Key saved' : 'Saved override removed')
+        notify(value ? 'Chave salva' : 'Chave salva removida')
       })
     $('#credential').onsubmit = (e) => {
       e.preventDefault()
@@ -350,7 +350,7 @@ export function connections({ send, save, refresh, current, notify, protect }) {
     dirty = true
     change()
     $('#discard-settings').hidden = false
-    $('#save-hint').textContent = 'Unsaved changes'
+    $('#save-hint').textContent = 'Mudanças não salvas'
   }
   $('#preferences').oninput = (e) => {
     if (e.target.closest('#client-access')) return
@@ -361,7 +361,7 @@ export function connections({ send, save, refresh, current, notify, protect }) {
     e.preventDefault()
     protect(e.submitter, async () => {
       await commit()
-      notify('Settings saved')
+      notify('Ajustes salvos')
     })
   }
   root.onclick = (e) => {
@@ -374,7 +374,7 @@ export function connections({ send, save, refresh, current, notify, protect }) {
         const { files } = await import('ui:licenses')
         const dialog = $('#dialog')
         if (dialog.open || !el.isConnected || root.hidden) return
-        dialog.innerHTML = `<form method="dialog"><div class="panel-head"><h2>Interface licenses</h2><button class="soft" autofocus>Done</button></div><div class="license-list">${files.map((file) => `<details><summary>${safe(file.name)} <small>${safe(file.version)}</small></summary><pre>${safe(file.terms)}</pre></details>`).join('')}</div></form>`
+        dialog.innerHTML = `<form method="dialog"><div class="panel-head"><h2>Licenças da interface</h2><button class="soft" autofocus>Concluir</button></div><div class="license-list">${files.map((file) => `<details><summary>${safe(file.name)} <small>${safe(file.version)}</small></summary><pre>${safe(file.terms)}</pre></details>`).join('')}</div></form>`
         dialog.onclose = () => dialog.replaceChildren()
         dialog.showModal()
       })
@@ -395,7 +395,7 @@ export function connections({ send, save, refresh, current, notify, protect }) {
         render(current(), true)
         provider.update(true)
         await probe()
-        notify('Saved settings restored')
+        notify('Ajustes salvos restaurados')
       }
       if (action === 'reveal-app' && e.isTrusted) await send('reveal_app')
       if (permission) await send('permission', { kind: permission })
@@ -403,7 +403,7 @@ export function connections({ send, save, refresh, current, notify, protect }) {
         await send('reload_keys', { expected: current().settings_id })
         await refresh()
         await probe()
-        notify('Connection status updated')
+        notify('Status das conexões atualizado')
       }
       if (action === 'setup-agent' || action === 'verify-agent') {
         if (action === 'setup-agent') {
@@ -421,8 +421,8 @@ export function connections({ send, save, refresh, current, notify, protect }) {
           !check.clients ||
           check.tools !== 6
         )
-          throw Error('Check agent privacy, recording, tools and live status before starting.')
-        notify('Private agent ready · Six tools · Recording off')
+          throw Error('Confira privacidade, gravação, ferramentas e status ao vivo do agente antes de começar.')
+        notify('Agente privado pronto · Seis ferramentas · Gravação desligada')
       }
       if (['link', 'config', 'reveal'].includes(action)) return bridge.action(action)
       if (action === 'quit') await send('quit')

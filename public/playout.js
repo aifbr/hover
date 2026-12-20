@@ -44,7 +44,7 @@ export class Player {
       const block = input.subarray(offset, offset + 960)
       if (this.samples / 24000 + this.until - this.ctx.currentTime > 0.2 && block.every((n) => n === 0))
         continue
-      if (this.samples + block.length > 24000 * 5) throw Error('Audio playback stalled')
+      if (this.samples + block.length > 24000 * 5) throw Error('A reprodução de áudio travou')
       this.samples += block.length
       this.buffered.push(block)
     }

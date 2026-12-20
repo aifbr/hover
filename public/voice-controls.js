@@ -15,9 +15,9 @@ export function greeting(name, zone) {
   } catch {
     hour = new Date().getHours()
   }
-  const period = hour < 5 ? 'evening' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
+  const period = hour < 5 ? ['Boa ', 'noite.'] : hour < 12 ? ['Bom ', 'dia.'] : hour < 18 ? ['Boa ', 'tarde.'] : ['Boa ', 'noite.']
   const who = name?.trim().replace(/[\u2013\u2014]/g, '-')
-  return who ? ['Hello, ', who + '.'] : ['Good ', period + '.']
+  return who ? ['Olá, ', who + '.'] : period
 }
 const builtInFish = [
   { id: '2321552f1b0d4120b89e59a108bfa9d7', name: 'Reese' },
@@ -39,7 +39,7 @@ export function voiceControls({ floating, send, read, readSpectra, state, save, 
     const status = read()
     if (status.active) {
       const { mic, reply } = readSpectra()
-      return { ...status, bands: status.text === 'Speaking' ? reply : mic }
+      return { ...status, bands: status.text === 'Falando' ? reply : mic }
     }
     return status
   })
@@ -95,18 +95,18 @@ export function voiceControls({ floating, send, read, readSpectra, state, save, 
       if (title && group.childElementCount) output.append(group)
     }
     if (fish) {
-      add([{ id: '', name: 'Account default' }])
-      if (library?.mine.length) add(library.mine, 'My Fish voices')
-      add([...builtInFish, ...(library?.stock || [])], 'Fish Audio voices')
-      if (selected && !seen.has(selected)) add([{ id: selected, name: 'Configured voice' }])
-      add([{ id: 'custom', name: 'Enter a voice ID…' }])
+      add([{ id: '', name: 'Padrão da conta' }])
+      if (library?.mine.length) add(library.mine, 'Minhas vozes do Fish')
+      add([...builtInFish, ...(library?.stock || [])], 'Vozes do Fish Audio')
+      if (selected && !seen.has(selected)) add([{ id: selected, name: 'Voz configurada' }])
+      add([{ id: 'custom', name: 'Digitar um ID de voz…' }])
       feedback.textContent = library
         ? library.owned_available
           ? ''
-          : 'Could not load your Fish voices. You can enter a voice ID.'
+          : 'Não foi possível carregar suas vozes do Fish. Você pode digitar um ID de voz.'
         : state().keys.fish
-          ? 'Loading your Fish voices…'
-          : 'Add a Fish Audio key to load your voices.'
+          ? 'Carregando suas vozes do Fish…'
+          : 'Adicione uma chave do Fish Audio para carregar suas vozes.'
     } else {
       const names =
         field === 'duplex_voice' ? ['Fola', ...compactVoices] : compactVoices
@@ -142,7 +142,7 @@ export function voiceControls({ floating, send, read, readSpectra, state, save, 
     } catch {
       if (chooser.open && version === request)
         feedback.textContent =
-          'Could not load your Fish voices. You can enter a voice ID.'
+          'Não foi possível carregar suas vozes do Fish. Você pode digitar um ID de voz.'
     } finally {
       if (version === request) loading = null
     }
@@ -162,7 +162,7 @@ export function voiceControls({ floating, send, read, readSpectra, state, save, 
     if (field === 'fish_voice') {
       next = value.trim().toLowerCase()
       if ((next || customId) && !fishId(next)) {
-        feedback.textContent = 'Enter the 32-character Fish Audio voice ID.'
+        feedback.textContent = 'Digite o ID de voz do Fish Audio com 32 caracteres.'
         voiceId.focus()
         return
       }
@@ -180,7 +180,7 @@ export function voiceControls({ floating, send, read, readSpectra, state, save, 
         else return
       }
       renderPresets()
-      feedback.textContent = receipt?.answer || 'Voice saved as default.'
+      feedback.textContent = receipt?.answer || 'Voz salva como padrão.'
     } catch (error) {
       renderPresets()
       feedback.textContent = String(error?.message || error)
@@ -262,10 +262,10 @@ export function voiceControls({ floating, send, read, readSpectra, state, save, 
     clock.hidden = !active
     clock.title = timeBilled
       ? (service === 'duplex' ? 'Google' : 'Fish Audio') +
-        ' bills connected time, even on mute. End the call to stop billing.'
-      : 'Call duration'
+        ' cobra o tempo conectado, mesmo no mudo. Encerre a chamada para parar a cobrança.'
+      : 'Duração da chamada'
     mute.hidden = !active
-    mute.title = muted ? 'Unmute microphone' : 'Mute microphone'
+    mute.title = muted ? 'Ativar microfone' : 'Silenciar microfone'
     mute.setAttribute('aria-label', mute.title)
     mute.setAttribute('aria-pressed', String(!!muted))
     const nextMuteIcon = muted ? 'microphone-slash' : 'microphone'
@@ -283,20 +283,20 @@ export function voiceControls({ floating, send, read, readSpectra, state, save, 
       $('.billing').hidden = !timeBilled
       const title = $('#session-name')
       const progress = {
-        paused: ['You’re in ', 'control.'],
-        review: ['Review ', 'action.'],
-        running: ['Working', '…'],
+        paused: ['Você está no ', 'controle.'],
+        review: ['Revise a ', 'ação.'],
+        running: ['Trabalhando', '…'],
       }
       const [first, emphasis] =
         progress[state().state] ||
         (active
           ? muted
-            ? ['Mic ', 'muted.']
-            : read().text === 'Speaking'
-              ? ['Speaking.', '']
-              : read().text === 'Reconnecting'
-                ? ['Reconnecting.', '']
-                : ['Voice ', 'session.']
+            ? ['Microfone ', 'mudo.']
+            : read().text === 'Falando'
+              ? ['Falando.', '']
+              : read().text === 'Reconectando'
+                ? ['Reconectando.', '']
+                : ['Sessão de ', 'voz.']
           : greeting(state().prefs.display_name, state().prefs.timezone))
       if (title.textContent !== first + emphasis) {
         const highlight = document.createElement('em')
@@ -316,7 +316,7 @@ export function voiceControls({ floating, send, read, readSpectra, state, save, 
     if (chooser.open) return
     if (config.dirty()) {
       await navigate()
-      notify('Save or discard your connection changes first.')
+      notify('Salve ou descarte suas mudanças nas conexões primeiro.')
       return
     }
     for (const b of all('#voice-chooser [data-service]')) {
@@ -325,10 +325,10 @@ export function voiceControls({ floating, send, read, readSpectra, state, save, 
       b.disabled = !!active || (!!state().prefs.local_only && key !== 'text')
     }
     $('#voice-chooser .hint').textContent = state().prefs.local_only
-      ? 'Device only keeps cloud voice off. You can change this in Providers.'
+      ? 'Só no dispositivo mantém a voz na nuvem desligada. Você pode mudar isso em Conexões.'
       : active
-        ? 'Choosing a Fish voice reconnects this call and saves your default.'
-        : 'Your execution model stays the same. Start a call with the mic.'
+        ? 'Escolher uma voz do Fish reconecta esta chamada e salva seu padrão.'
+        : 'Seu modelo de execução continua o mesmo. Comece uma chamada pelo microfone.'
     for (const choice of all('#voice-chooser [data-service]')) {
       const service = choice.dataset.service
       const needsSetup =
@@ -342,10 +342,10 @@ export function voiceControls({ floating, send, read, readSpectra, state, save, 
       text.textContent =
         needsSetup && !choice.disabled
           ? service === 'fish'
-            ? 'Set up your private Fish Agent'
+            ? 'Configure seu Fish Agent privado'
             : service === 'fish_realtime'
-              ? 'Add a Fish Audio key to connect'
-              : 'Add a Google AI key to connect'
+              ? 'Adicione uma chave do Fish Audio para conectar'
+              : 'Adicione uma chave do Google AI para conectar'
           : text.dataset.note
     }
     chooser.showModal()
@@ -354,7 +354,7 @@ export function voiceControls({ floating, send, read, readSpectra, state, save, 
   }
   async function select(key) {
     if (read().active || chooser.inert) return
-    if (!Object.hasOwn(voices, key)) throw Error('Choose a voice service.')
+    if (!Object.hasOwn(voices, key)) throw Error('Escolha um serviço de voz.')
     chooser.inert = true
     try {
       if (key !== state().prefs.voice) await save({ voice: key })
@@ -364,13 +364,13 @@ export function voiceControls({ floating, send, read, readSpectra, state, save, 
     }
     if (googleVoice(key) && !state().keys.google) {
       await navigate('keys')
-      notify('Add your Google AI key to start a call.')
+      notify('Adicione sua chave do Google AI para iniciar uma chamada.')
     } else if (key === 'fish_realtime' && !state().keys.fish) {
       await navigate('keys')
-      notify('Add your Fish Audio key to start a call.')
+      notify('Adicione sua chave do Fish Audio para iniciar uma chamada.')
     } else if (key === 'fish' && (!state().keys.fish || !state().prefs.agent_id)) {
       await navigate()
-      notify('Set up a private Fish Agent to start a call.')
+      notify('Configure um Fish Agent privado para iniciar uma chamada.')
     }
   }
   return { update, redrawMeters, sampleMeter, choose, select, close: () => chooser?.close() }

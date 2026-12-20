@@ -5,7 +5,7 @@ export const compactVoices =
     ' ',
   )
 const names = (list) => Object.fromEntries(list.map((v) => [v, v]))
-const lang = new Intl.DisplayNames(['en'], { type: 'language' })
+const lang = new Intl.DisplayNames(['pt-BR'], { type: 'language' })
 const describe = (key) => {
   try {
     return lang.of(key) || key
@@ -21,26 +21,26 @@ const languageOptions = (keys) =>
   Object.fromEntries(keys.map((k) => [k, describe(k)]).sort((a, b) => a[1].localeCompare(b[1])))
 export const geminiSettings = () => `<div id="gemini-audio" hidden>
   <div class="field-grid" id="regular-voices">
-    <label>Gemini voice${select('gemini_voice', names(compactVoices), 'Gemini voice')}</label>
-    <label>Language and region${select('gemini_locale', { '': 'Model default', ...languageOptions(locales) }, 'Language and region')}</label>
+    <label>Voz do Gemini${select('gemini_voice', names(compactVoices), 'Voz do Gemini')}</label>
+    <label>Idioma e região${select('gemini_locale', { '': 'Padrão do modelo', ...languageOptions(locales) }, 'Idioma e região')}</label>
   </div>
-  <label id="duplex-preset" hidden>Duplex voice${select('duplex_voice', names(['Fola', ...compactVoices]), 'Duplex voice')}</label>
+  <label id="duplex-preset" hidden>Voz do Duplex${select('duplex_voice', names(['Fola', ...compactVoices]), 'Voz do Duplex')}</label>
   <div class="voice-guidance">
     <p class="hint" id="gemini-mode"></p>
-    <button class="soft" type="button" data-action="browse-voices">${icon('waveform')} Browse voices</button>
+    <button class="soft" type="button" data-action="browse-voices">${icon('waveform')} Ver vozes</button>
   </div>
-  <div class="voice-key" hidden>Use a Google AI key to start a call. <button type="button" class="quiet" data-panel="keys">API keys ${icon('arrow-right')}</button></div>
+  <div class="voice-key" hidden>Use uma chave do Google AI para iniciar uma chamada. <button type="button" class="quiet" data-panel="keys">Chaves de API ${icon('arrow-right')}</button></div>
 </div>`
 export const catalogDialog = () => `<dialog id="voice-library" aria-labelledby="library-title">
-  <header class="panel-head"><h2 id="library-title">Gemini voices</h2>${button('close-library', 'x', 'Close voice library')}</header>
-  <p class="hint">Play a greeting or select a voice and language. Previews use your Google API credits.</p>
-  <div class="library-actions"><label>${icon('magnifying-glass')}<input type="search" id="voice-search" aria-label="Search voices" autocomplete="off" placeholder="Search by voice, tone or accent"></label>
-    ${select('voice-filter', { '': 'All languages' }, 'Filter voices by language')}</div>
+  <header class="panel-head"><h2 id="library-title">Vozes do Gemini</h2>${button('close-library', 'x', 'Fechar biblioteca de vozes')}</header>
+  <p class="hint">Ouça uma saudação ou escolha uma voz e um idioma. As prévias usam seus créditos da API do Google.</p>
+  <div class="library-actions"><label>${icon('magnifying-glass')}<input type="search" id="voice-search" aria-label="Buscar vozes" autocomplete="off" placeholder="Busque por voz, tom ou sotaque"></label>
+    ${select('voice-filter', { '': 'Todos os idiomas' }, 'Filtrar vozes por idioma')}</div>
   <div id="voice-matches" role="status"></div>
   <div id="voice-results"></div>
   <div class="library-actions pagination"><span id="voice-range"></span>
-    <button type="button" data-page="-1" class="soft">${icon('arrow-left')} Previous</button>
-    <button type="button" data-page="1" class="soft">Next ${icon('arrow-right')}</button></div>
+    <button type="button" data-page="-1" class="soft">${icon('arrow-left')} Anterior</button>
+    <button type="button" data-page="1" class="soft">Próxima ${icon('arrow-right')}</button></div>
 </dialog>`
 function ensureOption(id, key, title) {
   const input = $('#' + id)
@@ -64,14 +64,14 @@ export function catalog({ send, current, changed }) {
     const rows = matches.slice(first, first + size)
     player.stop()
     count = $('#voice-matches').textContent = matches.length
-      ? matches.length.toLocaleString() + ' ' + (matches.length === 1 ? 'preset' : 'presets')
-      : 'No matching voices. Try another word or language.'
+      ? matches.length.toLocaleString() + ' ' + (matches.length === 1 ? 'voz' : 'vozes')
+      : 'Nenhuma voz encontrada. Tente outra palavra ou idioma.'
     $('#voice-results').innerHTML = rows
       .map(
         (
           row,
           i,
-        ) => `<div class="preset-row"><button type="button" class="timbre" data-preview="${first + i}" title="Preview ${safe(row.name || row.id)}" aria-label="Preview ${safe(row.name || row.id)}" aria-pressed="false">${icon('play')}</button><button type="button" class="voice-result" data-index="${first + i}" aria-pressed="${row.id.toLowerCase() === $('#gemini_voice').value.toLowerCase()}">
+        ) => `<div class="preset-row"><button type="button" class="timbre" data-preview="${first + i}" title="Ouvir ${safe(row.name || row.id)}" aria-label="Ouvir ${safe(row.name || row.id)}" aria-pressed="false">${icon('play')}</button><button type="button" class="voice-result" data-index="${first + i}" aria-pressed="${row.id.toLowerCase() === $('#gemini_voice').value.toLowerCase()}">
       <span class="preset-info"><b>${safe(row.name || row.id)}</b>
       <small>${safe([row.accent, row.gender, row.pitch].filter(Boolean).join(' · '))}</small>
       <span>${safe(row.description)}</span></span>
@@ -80,7 +80,7 @@ export function catalog({ send, current, changed }) {
       .join('')
     $('#voice-results').scrollTop = 0
     $('#voice-range').textContent = rows.length
-      ? first + 1 + ' to ' + (first + rows.length) + ' of ' + matches.length.toLocaleString()
+      ? first + 1 + ' a ' + (first + rows.length) + ' de ' + matches.length.toLocaleString()
       : ''
     dialog.querySelector('[data-page="-1"]').disabled = page === 0
     dialog.querySelector('[data-page="1"]').disabled = first + rows.length >= matches.length
@@ -112,12 +112,12 @@ export function catalog({ send, current, changed }) {
   }
 
   async function show() {
-    if ($('#local_only').checked || current().prefs.local_only) throw Error('Device only is on.')
+    if ($('#local_only').checked || current().prefs.local_only) throw Error('Só no dispositivo está ativo.')
     const version = ++request
     dialog.showModal()
     $('#voice-results').replaceChildren()
     $('#voice-search').value = ''
-    $('#voice-matches').textContent = 'Checking the Google voice library…'
+    $('#voice-matches').textContent = 'Consultando a biblioteca de vozes do Google…'
     dialog.querySelector('.pagination').hidden = true
     dialog.querySelector('.library-actions').inert = true
     try {
@@ -142,7 +142,7 @@ export function catalog({ send, current, changed }) {
       }
       const options = languageOptions([...new Set(items.map((v) => v.locale))])
       $('#voice-filter').innerHTML =
-        option('', 'All languages') +
+        option('', 'Todos os idiomas') +
         Object.entries(options)
           .map(([k, v]) => option(k, v))
           .join('')

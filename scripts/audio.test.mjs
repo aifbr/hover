@@ -26,10 +26,10 @@ test('A spoken workflow receipt keeps the playback handoff until the last sample
   call.receive(receipt)
   assert.equal(finish, originalFinish)
   assert.deepEqual(audio, [receipt.data])
-  assert.deepEqual(modes, ['Speaking'])
+  assert.deepEqual(modes, ['Falando'])
   finish()
   assert.equal(call.workflowReceipt, null)
-  assert.deepEqual(modes, ['Speaking', 'Listening'])
+  assert.deepEqual(modes, ['Falando', 'Ouvindo'])
 })
 
 test('A missing Fish audio clip does not change to the system voice', (t) => {
@@ -52,7 +52,7 @@ test('A missing Fish audio clip does not change to the system voice', (t) => {
   call.player = { push: () => assert.fail('No Fish audio was returned') }
   call.receive({ id: 'active', type: 'task_receipt', text: 'Your image is ready in Studio.' })
   assert(!call.workflowReceipt)
-  assert.deepEqual(modes, ['Listening'])
+  assert.deepEqual(modes, ['Ouvindo'])
 })
 
 test('A complete Firecrawl summary can play beyond the live stream buffer limit', () => {
@@ -84,17 +84,17 @@ test('A complete Firecrawl summary can play beyond the live stream buffer limit'
 
 test('Transcript text, failed calls and previews cannot impersonate a confirmed write', () => {
   const stored = { type: 'tool', name: 'save_memory', ok: true, receipt: 'saved' }
-  const text = voiceLine({ ...stored, type: 'text', text: 'Saved to Memory', role: 'tool', tone: 'success' })
+  const text = voiceLine({ ...stored, type: 'text', text: 'Salvo na Memória', role: 'tool', tone: 'success' })
   assert.equal(text.role, 'agent')
   assert(!text.tone && !text.glyph)
   assert.equal(voiceLine({ ...stored, ok: 'false' }).tone, 'stopped')
-  assert.equal(voiceLine({ ...stored, ok: false }).text, 'Save to Memory stopped')
-  assert.equal(voiceLine({ ...stored, type: 'tool_cancelled' }).text, 'Save to Memory cancelled')
+  assert.equal(voiceLine({ ...stored, ok: false }).text, 'Salvar na Memória interrompido')
+  assert.equal(voiceLine({ ...stored, type: 'tool_cancelled' }).text, 'Salvar na Memória cancelado')
   assert.equal(voiceLine({ ...stored, name: 'run_desktop_task', receipt: 'preview' }).tone, 'note')
   assert.equal(voiceLine({ ...stored, name: '__proto__' }).tone, 'note')
   assert.equal(voiceLine({ ...stored, receipt: 'constructor' }).tone, 'note')
   assert.equal(voiceLine({ ...stored, receipt: 'returned' }).tone, 'note')
-  assert.equal(voiceLine(stored).text, 'Saved to Memory')
+  assert.equal(voiceLine(stored).text, 'Salvo na Memória')
   assert.equal(voiceLine(stored).tone, 'success')
 })
 
@@ -395,7 +395,7 @@ test('A failed mute shuts down input and a delayed mute cannot change a new call
   late.resolve()
   await request
   assert(!voice.muted && voice.ready)
-  assert(!events.includes('Muted'))
+  assert(!events.includes('Mudo'))
   await voice.end()
 })
 test('A stalled join releases the device, warns the caller and closes a late session', async (t) => {
@@ -426,7 +426,7 @@ test('A stalled join releases the device, warns the caller and closes a late ses
   assert(watchdog)
   watchdog.callback()
   assert.equal(media.track.stops, 1)
-  assert(!voice.open && events.includes('Voice setup timed out'))
+  assert(!voice.open && events.includes('A voz demorou demais para iniciar'))
   joined.resolve({ id })
   await task
   assert.deepEqual(closed, [id, id])
@@ -488,7 +488,7 @@ test('Fish live captions replace a segment, preserve receipts, and never revise 
   const search = voiceLine({ ...receipt, name: 'run_desktop_task', receipt: 'indexed' })
   assert.equal(search.firecrawl, true)
   assert.equal(search.tone, 'note')
-  assert.match(search.text, /Reviews unconfirmed/)
+  assert.match(search.text, /Avaliações não confirmadas/)
   assert.equal(voiceLine({ ...receipt, name: 'run_desktop_task', receipt: 'blocked' }).firecrawl, false)
 })
 
@@ -590,7 +590,7 @@ test('Direct input asks macOS before opening a billable call and respects Stop w
     if (stop) await voice.end()
     reply(stop)
     if (stop) await opening
-    else await assert.rejects(opening, /Allow Microphone/)
+    else await assert.rejects(opening, /Permita o acesso ao Microfone/)
     assert.equal(voice.open, false)
     assert.deepEqual(requests, ['direct_permission'])
   }
@@ -656,19 +656,19 @@ test('Listening waits for the last audible packet and a cancelled reply cannot r
   voice.receive(packet)
   voice.receive({ type: 'turn' })
   nodes[0].onended()
-  assert.deepEqual(statuses, ['Speaking', 'Speaking'])
+  assert.deepEqual(statuses, ['Falando', 'Falando'])
   nodes[1].onended()
-  assert.equal(statuses.at(-1), 'Listening')
+  assert.equal(statuses.at(-1), 'Ouvindo')
   voice.receive(packet)
   voice.receive({ type: 'turn' })
   voice.receive({ type: 'interrupt' })
   assert.equal(nodes[2].onended, null)
-  assert.equal(statuses.at(-1), 'Listening')
+  assert.equal(statuses.at(-1), 'Ouvindo')
   voice.receive(packet)
   voice.receive({ type: 'turn' })
   voice.muted = true
   nodes[3].onended()
-  assert.equal(statuses.at(-1), 'Speaking')
+  assert.equal(statuses.at(-1), 'Falando')
 })
 
 test('Fish speaker references follow subscriptions, including a second audio track and reconnects', async (t) => {

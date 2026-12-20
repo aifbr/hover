@@ -549,7 +549,7 @@ const run = async (engine) => {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         assert.equal(
           await page
-            .getByRole('button', { name: 'Command bar', exact: true })
+            .getByRole('button', { name: 'Barra de comando', exact: true })
             .getAttribute('aria-keyshortcuts'),
           'Alt+Space',
         )
@@ -575,10 +575,10 @@ const run = async (engine) => {
         await action('new-chat')
         assert(await page.isVisible('.chat-model'))
         await action('codex-model')
-        await page.getByRole('dialog', { name: 'Codex model' }).waitFor()
+        await page.getByRole('dialog', { name: 'Modelo do Codex' }).waitFor()
         await click('#dialog [value=cancel]')
-        await click('[data-starter="label Hello"]')
-        assert.equal(await page.inputValue('#goal'), 'label Hello')
+        await click('[data-starter="label Olá"]')
+        assert.equal(await page.inputValue('#goal'), 'label Olá')
         assert.equal((await calls('run')).length, 0)
         await page.fill('#goal', '')
         await click('[data-starter=research]')
@@ -624,7 +624,7 @@ const run = async (engine) => {
             const bands = (level) => Array.from({ length: 20 }, (_, i) => Math.round(255 * level * (1 - i / 23)))
             const meters = (input, output, muted = false, micBands = bands(input)) =>
               emit('voice_meter', {
-                id: tool.id, input, output, status: 'Speaking', muted, mic_bands: micBands, reply_bands: bands(output),
+                id: tool.id, input, output, status: 'Falando', muted, mic_bands: micBands, reply_bands: bands(output),
               })
             const checkLevels = async (input, output) => {
               await page.waitForFunction(([mic, reply]) => {
@@ -665,9 +665,9 @@ const run = async (engine) => {
             await checkLevels(true, true)
             await emit('voice', { id: tool.id, type: 'text', role: 'user', text: 'Find recent research on tidal energy.', final: true })
             await emit('voice', { ...tool, type: 'tool_started' })
-            await page.locator('#voice-tool-list .voice-tool').getByText('Running').waitFor()
+            await page.locator('#voice-tool-list .voice-tool').getByText('Executando').waitFor()
             await emit('voice', { ...tool, type: 'tool', ok: true, receipt: 'research' })
-            await page.locator('#voice-tool-list .voice-tool').getByText('Done').waitFor()
+            await page.locator('#voice-tool-list .voice-tool').getByText('Concluído').waitFor()
             assert.equal(await page.locator('#voice-tool-list .voice-tool').count(), 1)
             assert(await page.isVisible('#voice-tool-list [data-tab="research"]'))
             await snap('voice-workspace-live')
@@ -698,7 +698,7 @@ const run = async (engine) => {
           assert.equal((await calls('voice_toggle')).length, 0)
           if (voice === 'duplex') {
             await emit('voice_state', { active: true, id: 'fixture' })
-            await emit('voice_meter', { status: 'Listening', value: 0.8, muted: false })
+            await emit('voice_meter', { status: 'Ouvindo', value: 0.8, muted: false })
             assert(await page.isHidden('#setup'))
             assert(await page.isVisible('#speech'))
             assert(await page.isDisabled('#vessel'))
@@ -712,7 +712,7 @@ const run = async (engine) => {
             assert.equal((await calls('voice_interrupt')).length, 1)
             await action('mute')
             assert.equal((await calls('voice_mute')).length, 1)
-            await emit('voice_meter', { status: 'Muted', value: 0, muted: true })
+            await emit('voice_meter', { status: 'Mudo', value: 0, muted: true })
             await snap('duplex-muted')
             assert.equal(await page.getAttribute('.mute', 'aria-pressed'), 'true')
             assert(await page.isDisabled('.voice-menu'))
@@ -721,13 +721,13 @@ const run = async (engine) => {
           }
           if (voice === 'fish_realtime') {
             await action('choose-voice')
-            await page.waitForFunction(() => document.querySelector('#output-voice optgroup[label="My Fish voices"] option')?.textContent === 'Workspace clone')
+            await page.waitForFunction(() => document.querySelector('#output-voice optgroup[label="Minhas vozes do Fish"] option')?.textContent === 'Workspace clone')
             await page.selectOption('#output-voice', 'a'.repeat(32))
             await page.waitForFunction(() => lab.state.prefs.fish_voice === 'a'.repeat(32))
             await page.selectOption('#output-voice', 'custom')
             await page.fill('#custom-fish-id', 'invalid')
             await click('#custom-output-voice button')
-            assert.match(await page.textContent('#output-voice-status'), /32-character/)
+            assert.match(await page.textContent('#output-voice-status'), /32 caracteres/)
             assert.equal((await page.evaluate(() => lab.state.prefs.fish_voice)), 'a'.repeat(32))
             await page.fill('#custom-fish-id', 'C'.repeat(32))
             await click('#custom-output-voice button')
@@ -791,7 +791,7 @@ const run = async (engine) => {
           lab.state.prefs.screen = lab.state.prefs.onboarded = false
           lab.fire('settings', lab.state)
         })
-        assert.deepEqual(await page.locator('[data-mode]').allTextContents(), ['Safety', 'YOLO'])
+        assert.deepEqual(await page.locator('[data-mode]').allTextContents(), ['Seguro', 'YOLO'])
         await click('[data-mode=drive]')
         await action('skip')
         await page.waitForSelector('#setup', { state: 'hidden' })
@@ -800,9 +800,9 @@ const run = async (engine) => {
         })
         await snap('welcome')
         for (const [phase, heading] of [
-          ['running', 'Working'],
-          ['review', 'Review action'],
-          ['paused', 'You’re in control'],
+          ['running', 'Trabalhando'],
+          ['review', 'Revise a ação'],
+          ['paused', 'Você está no controle'],
         ]) {
           await emit('state', { state: phase })
           assert((await page.innerText('#session-name')).includes(heading))
@@ -843,10 +843,10 @@ const run = async (engine) => {
         await action('replay')
         assert.equal((await calls('run')).length, 1)
         await emit('voice_state', { active: true, id: 'fixture' })
-        await emit('voice_meter', { status: 'Listening', value: 0.57, muted: false })
+        await emit('voice_meter', { status: 'Ouvindo', value: 0.57, muted: false })
         await emit('halt', { end_voice: false })
         assert(await page.isVisible('#voice-receipts'))
-        assert.equal(await page.locator('.mic').getAttribute('aria-label'), 'End voice session')
+        assert.equal(await page.locator('.mic').getAttribute('aria-label'), 'Encerrar sessão de voz')
         await emit('voice', {
           type: 'text',
           role: 'user',
@@ -857,39 +857,39 @@ const run = async (engine) => {
         assert.match(await page.locator('#speech').innerText(), /blue drawer/)
         await emit('voice', { type: 'text', role: 'agent', text: 'Saved.', final: true })
         assert.equal(await page.locator('#speech .receipt').count(), 0)
-        assert.equal(await page.locator('#voice-receipts').innerText(), 'No tool results yet')
+        assert.equal(await page.locator('#voice-receipts').innerText(), 'Nenhum resultado de ferramenta ainda')
         await emit('voice', { type: 'tool', name: 'save_memory', receipt: 'saved', ok: true })
         assert.equal(
           await page.locator('#speech .receipt[data-tone="success"] p').innerText(),
-          'Saved to Memory',
+          'Salvo na Memória',
         )
-        assert.equal(await page.locator('#voice-receipts').innerText(), '1 tool result')
+        assert.equal(await page.locator('#voice-receipts').innerText(), '1 resultado de ferramenta')
         await snap('voice-receipt')
         await emit('voice', { type: 'tool', name: 'run_desktop_task', receipt: 'preview', ok: true })
-        assert.match(await page.locator('#speech .receipt').first().innerText(), /No input sent/)
+        assert.match(await page.locator('#speech .receipt').first().innerText(), /Nenhuma entrada enviada/)
         await emit('voice', { type: 'tool_cancelled', name: 'control_studio' })
-        assert.match(await page.locator('#speech').innerText(), /Studio change cancelled/)
+        assert.match(await page.locator('#speech').innerText(), /Editar no Studio cancelado/)
         await emit('voice', { type: 'tool', name: 'save_memory', receipt: 'saved', ok: false })
         assert.equal(
           await page.locator('#speech .receipt[data-tone="stopped"] p').innerText(),
-          'Save to Memory stopped',
+          'Salvar na Memória interrompido',
         )
-        assert.equal(await page.locator('#voice-receipts').innerText(), '4 tool results')
+        assert.equal(await page.locator('#voice-receipts').innerText(), '4 resultados de ferramenta')
         await emit('voice_state', { active: false })
         assert(await page.isHidden('#voice-receipts'))
         await emit('voice_state', { active: true, id: 'second' })
         await emit('voice', { type: 'tool', id: 'fixture', ok: true, name: 'save_memory', receipt: 'saved' })
-        await emit('voice_meter', { id: 'fixture', status: 'Muted', value: 0, muted: true })
+        await emit('voice_meter', { id: 'fixture', status: 'Mudo', value: 0, muted: true })
         await emit('voice_state', { active: false, id: 'fixture' })
         assert(await page.isVisible('#voice-receipts'))
         assert.equal(await page.locator('#speech .receipt').count(), 4)
-        assert.equal(await page.locator('#voice-receipts').innerText(), 'No tool results yet')
-        assert.equal(await page.locator('#speech .voice-history').innerText(), 'Earlier calls')
+        assert.equal(await page.locator('#voice-receipts').innerText(), 'Nenhum resultado de ferramenta ainda')
+        assert.equal(await page.locator('#speech .voice-history').innerText(), 'Chamadas anteriores')
         for (const [text, final] of [['Wrong', false], ['Hello', false], ['Hello.', true]]) {
           await emit('voice', { type: 'text', role: 'agent', segmentId:'fish-one', text, final })
         }
         assert.doesNotMatch(await page.locator('#speech').innerText(), /Wrong|HelloHello/)
-        assert.equal(await page.locator('#speech > div:nth-child(2)').innerText(), 'Earlier calls')
+        assert.equal(await page.locator('#speech > div:nth-child(2)').innerText(), 'Chamadas anteriores')
         await emit('voice_state', { active: false })
         await page.selectOption('#vessel','sol_ultrafast')
         await page.waitForFunction(()=>lab.state.prefs.codex_preset==='sol_ultrafast')
@@ -957,7 +957,7 @@ const run = async (engine) => {
               }
               if (service === 'duplex') assert.equal(await page.inputValue('#duplex_voice'), 'Fola')
               assert(await page.isHidden('#agent'))
-              if (service === 'duplex') assert.match(await page.innerText('#gemini-mode'), /even on mute/i)
+              if (service === 'duplex') assert.match(await page.innerText('#gemini-mode'), /mesmo no mudo/i)
               await snap('settings-' + service)
             }
             await action('discard')
@@ -1047,7 +1047,7 @@ const run = async (engine) => {
         await page.waitForSelector('[data-guide=codex]')
         await page.selectOption('#codex_profile', 'api')
         await page.waitForFunction(() =>
-          document.querySelector('#codex-auth').innerText.includes('API billing'),
+          document.querySelector('#codex-auth').innerText.includes('cobrança por API'),
         )
         assert.equal(await page.isVisible('[data-use=codex]'), false)
         await page.selectOption('#codex_profile', 'work')
@@ -1083,7 +1083,7 @@ const run = async (engine) => {
         await page.waitForSelector('#login-stage', { state: 'hidden' })
         assert.equal(await page.inputValue('#sign-in-code'), '')
         await page.waitForFunction(() =>
-          document.querySelector('#claude-auth').innerText.includes('Signed in'),
+          document.querySelector('#claude-auth').innerText.includes('Conectado'),
         )
         assert.equal((await calls('prefs')).length, saveCount)
         await click('#local_only + .switch')
@@ -1156,7 +1156,7 @@ const run = async (engine) => {
         await page.waitForSelector('[data-row]')
         await snap('research-results')
         const firstCell = page.locator('[data-row="0"]').first()
-        assert.match(await firstCell.getAttribute('aria-description'), /^Row 1, /)
+        assert.match(await firstCell.getAttribute('aria-description'), /^Linha 1, /)
         assert(
           await page
             .getByRole('button', { name: await firstCell.innerText(), exact: true })
@@ -1256,7 +1256,7 @@ const run = async (engine) => {
         await tab('session')
         await emit('studio_start', {req_id: 'make-one', size: '1K', ratio: '1:1', prompt: 'A blue boat'})
         assert(await page.isVisible('#busy'))
-        assert.match(await page.innerText('#busy'), /Generating · 1K/)
+        assert.match(await page.innerText('#busy'), /Gerando · 1K/)
         assert.equal(await page.inputValue('#prompt'), 'An unsent idea')
         assert.equal(await page.getAttribute('#busy', 'title'), 'A blue boat')
         await emit('settled', {req_id: 'previous-image'})
@@ -1330,7 +1330,7 @@ const run = async (engine) => {
         await click('.workflow-row summary')
         assert.match(await page.textContent('.workflow-row details'), /Close the report tabs/)
         await page.fill('#find-note', 'unknown')
-        assert.match(await page.textContent('#saved-workflows'), /No matching workflows/)
+        assert.match(await page.textContent('#saved-workflows'), /Nenhum fluxo encontrado/)
         await page.fill('#find-note', 'report')
         assert.equal(await page.locator('.workflow-row').count(), 1)
         await click('[data-workflow]')
@@ -1429,7 +1429,7 @@ const run = async (engine) => {
         await action('keep-drive')
         await bar()
         assert.equal((await calls('dismiss_intro')).length, 1)
-        assert.equal(await page.innerText('.quick-mode'), 'Safety')
+        assert.equal(await page.innerText('.quick-mode'), 'Seguro')
         await snap('widget-bar')
         const cursor = await page.locator('.cursor-button').boundingBox()
         const x = cursor.x + cursor.width / 2
@@ -1496,7 +1496,7 @@ const run = async (engine) => {
         await action('codex-model')
         await page.selectOption('#codex-chat-choice','default')
         await click('#dialog [value=apply]')
-        await page.waitForFunction(()=>document.querySelector('.chat-model').textContent.includes('Codex CLI default'))
+        await page.waitForFunction(()=>document.querySelector('.chat-model').textContent.includes('Padrão do Codex CLI'))
         await action('new-chat')
         assert.equal(await page.inputValue('#goal'),'')
         assert.equal(await page.locator('.feed-msg').count(),0)
@@ -1557,7 +1557,7 @@ const run = async (engine) => {
           await page.waitForFunction(() => !document.querySelector('#widget-voice').disabled)
           if (value==='astra_fast'||value==='sol_ultrafast') {
             assert.equal(await page.inputValue('#widget-planner'),value)
-            assert.match(await page.textContent('.quick-model'),value==='astra_fast'?/AstraFast/:/SolUltra/)
+            assert.match(await page.textContent('.quick-model'),value==='astra_fast'?/AstraRápido/:/SolUltra/)
           }
         }
         assert.equal(await page.inputValue('#widget-voice'), 'text')
@@ -1585,7 +1585,7 @@ const run = async (engine) => {
         assert.equal((await calls('stop')).length, 1)
         checks.push(name + ' widget hot path')
         await emit('state', { state: 'idle' })
-        assert(!/Check access|Screen off|Accessibility/.test(await page.innerText('.instrument')))
+        assert(!/Permitir |Tela desligada|Acessibilidade/.test(await page.innerText('.instrument')))
         const history = async () => {
           await action('show-conversation')
           await size(472, 368)
@@ -1609,7 +1609,7 @@ const run = async (engine) => {
           lab.fire('settings', lab.state)
         })
         assert.equal(await page.locator('#widget-banner [data-perm]').count(), 2)
-        assert.equal(await page.innerText('.status'), 'Check Accessibility')
+        assert.equal(await page.innerText('.status'), 'Permitir Acessibilidade')
         await snap('widget-setup-existing')
         await action('reveal-app')
         assert.equal((await calls('reveal_app')).length, 1)
@@ -1619,8 +1619,8 @@ const run = async (engine) => {
           lab.fire('settings', lab.state)
         })
         assert.equal(await page.locator('#widget-banner [data-perm]').count(), 0)
-        assert.match(await page.innerText('#widget-banner'), /Restart AteliÃª/)
-        assert.equal(await page.innerText('.status'), 'Reconnecting input')
+        assert.match(await page.innerText('#widget-banner'), /Reinicie o Ateliê/)
+        assert.equal(await page.innerText('.status'), 'Reconectando entrada')
         await snap('widget-reconnecting')
         await page.evaluate(() => {
           lab.state.permissions.monitor = true
@@ -1648,7 +1648,7 @@ const run = async (engine) => {
         assert.equal((await calls('permission')).length, 0)
         await snap('widget-yolo')
         await settings()
-        assert.deepEqual(await page.locator('[data-mode]').allTextContents(), ['Safety', 'YOLO'])
+        assert.deepEqual(await page.locator('[data-mode]').allTextContents(), ['Seguro', 'YOLO'])
         await click('[data-mode=drive]')
         await bar()
         await settings()
@@ -1698,7 +1698,7 @@ const run = async (engine) => {
         assert(await page.isVisible('.instrument.expanded'))
         assert(await page.isHidden('.mini-status'))
         assert.equal(await page.inputValue('#goal'), '')
-        assert.equal(await page.getAttribute('#goal', 'placeholder'), 'Follow up')
+        assert.equal(await page.getAttribute('#goal', 'placeholder'), 'Continuar')
         await snap('widget-conversation')
         await page.evaluate(() => {
           lab.runKind = 'research'
@@ -1784,10 +1784,10 @@ const run = async (engine) => {
           lab.failure = 'Enable Accessibility to use this control.'
           lab.fire('settings', lab.state)
         })
-        assert(!(await page.innerText('.instrument')).includes('Check access'))
+        assert(!(await page.innerText('.instrument')).includes('Permitir '))
         await enter('Click Search')
         assert(await page.isHidden('#widget-banner'))
-        assert.equal(await page.innerText('.compact .status'), 'Check Accessibility')
+        assert.equal(await page.innerText('.compact .status'), 'Permitir Acessibilidade')
         await history()
         await page.waitForSelector('[data-perm=accessibility]')
         await page.evaluate(() => lab.fire('settings', lab.state))
@@ -1938,17 +1938,17 @@ const run = async (engine) => {
         await page.waitForFunction(() => lab.listening)
         await page.waitForFunction(() => {
           lab.listen()
-          return document.querySelector('.status').textContent === 'Listening'
+          return document.querySelector('.status').textContent === 'Ouvindo'
         }, null, { polling: 25, timeout: 4000 })
         await pill()
-        assert.equal(await page.innerText('.status'), 'Listening')
+        assert.equal(await page.innerText('.status'), 'Ouvindo')
         await action('task-controls')
         await size(472, 232)
         await action('mute')
-        assert.equal(await page.innerText('.status'), 'Muted')
+        assert.equal(await page.innerText('.status'), 'Mudo')
         assert.equal(await page.innerText('.quick-model span'), 'Gemini Live')
         await action('mute')
-        assert.equal(await page.innerText('.status'), 'Listening')
+        assert.equal(await page.innerText('.status'), 'Ouvindo')
         await action('minimize')
         await pill()
         assert(await page.isVisible('.mini-end'))
@@ -1964,7 +1964,7 @@ const run = async (engine) => {
         await emit('state', { state: 'idle' })
         assert(await page.isVisible('.mini-end'))
         await pill()
-        assert.equal(await page.innerText('.status'), 'Listening')
+        assert.equal(await page.innerText('.status'), 'Ouvindo')
         assert.equal(await page.innerText('.live-service'), 'Gemini Live')
         await snap('widget-compact-voice')
         await emit('research_start', {req_id:'lookup'})
@@ -1995,14 +1995,14 @@ const run = async (engine) => {
         assert.equal(transcript.length, 3)
         assert.deepEqual(transcript.map((v)=>v.data.final), [false,false,true])
         assert.equal(await page.locator('.feed-step').count(), 1)
-        assert.match(await page.locator('.feed-step').innerText(), /unconfirmed/)
+        assert.match(await page.locator('.feed-step').innerText(), /não confirmad/)
         await speech({ type: 'tool', name: 'generate_image', ok: true, receipt: 'studio' })
         await emit('voice_asset', { image: await page.evaluate(() => lab.output.image), loaded: true })
         assert.equal(await page.locator('.feed-media img').count(), 1)
         assert.equal(await page.locator('.feed-step').count(), 1)
         await speech({type:'tool',name:'research_with_firecrawl',ok:true,receipt:'research'})
         assert.equal(await page.locator('.feed-step').count(), 2)
-        assert.match(await page.locator('.feed-step').last().innerText(), /Firecrawl sources ready/)
+        assert.match(await page.locator('.feed-step').last().innerText(), /Fontes do Firecrawl prontas/)
         await action('minimize')
         await pill()
         await click('.mini-end')
@@ -2014,7 +2014,7 @@ const run = async (engine) => {
         assert.deepEqual(await messages('assistant'), [
           'Looking now.',
           'Stopped looking.',
-          'Image ready in Studio.',
+          'Imagem pronta no Studio.',
         ])
         assert(await page.isHidden('[data-action=stop]'))
         checks.push(name + ' voice streaming, interruption, stale sessions, receipts and capture release')

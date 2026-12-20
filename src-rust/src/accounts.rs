@@ -161,9 +161,9 @@ impl Account {
             "codex" => p.codex_profile.as_str(),
             "claude" if !p.claude_use_token => p.claude_profile.as_str(),
             "claude" | "gws" => "",
-            _ => bail!("Choose a sign-in provider"),
+            _ => bail!("Escolha um provedor de login"),
         };
-        ensure!(valid_profile(profile), "Invalid account profile");
+        ensure!(valid_profile(profile), "Perfil de conta inválido");
         Ok(Self {
             name: name.into(),
             profile: profile.into(),
@@ -198,7 +198,7 @@ impl Account {
     fn prepare(&self) -> Result<()> {
         if let Some(dir) = self.folder() {
             for path in [self.root(), dir] {
-                ensure!(!path.is_symlink(), "Choose an app-managed account folder");
+                ensure!(!path.is_symlink(), "Escolha uma pasta de conta gerenciada pelo app");
                 private_dir(&path)?;
             }
         }
@@ -209,7 +209,7 @@ impl Account {
         if let Some(dir) = self.folder() {
             ensure!(
                 dir.is_dir() && !dir.is_symlink() && !self.root().is_symlink(),
-                "Sign in to this profile first"
+                "Entre neste perfil primeiro"
             );
             cmd.env(
                 if self.name == "claude" {
@@ -224,7 +224,7 @@ impl Account {
             cmd.env(
                 "CLAUDE_CODE_OAUTH_TOKEN",
                 k.need("claude")
-                    .context("Configure a Claude OAuth token or choose CLI sign-in")?,
+                    .context("Configure um token OAuth do Claude ou escolha o login pela CLI")?,
             );
         }
         Ok(cmd)
@@ -287,19 +287,19 @@ impl Account {
                 }
                 Ok(())
             }
-            State::Missing => bail!("Install the {} CLI in Connections", self.name),
+            State::Missing => bail!("Instale a CLI do {} em Conexões", self.name),
             State::SignedOut => bail!(
-                "Sign in to the selected {} account in Connections",
+                "Entre na conta {} selecionada em Conexões",
                 self.name
             ),
             State::ApiKey => {
-                bail!("The CLI uses API billing. Select the direct API or another profile.")
+                bail!("A CLI usa cobrança por API. Selecione a API direta ou outro perfil.")
             }
             State::Other => {
-                bail!("The CLI is using a different sign-in method. Check the selected profile.")
+                bail!("A CLI está usando outro método de login. Verifique o perfil selecionado.")
             }
             State::Unavailable => {
-                bail!("Cannot confirm this CLI account. Check its version and sign-in.")
+                bail!("Não foi possível confirmar esta conta da CLI. Verifique a versão e o login.")
             }
         }
     }
@@ -354,7 +354,7 @@ impl Account {
     pub async fn models(&self, k: &Keys) -> Result<Vec<String>> {
         ensure!(
             self.name == "codex",
-            "Use the CLI default or enter a Claude model alias"
+            "Use o padrão da CLI ou informe um alias de modelo do Claude"
         );
         let work = tempfile::tempdir()?;
         let mut cmd = self.command(k)?;
@@ -363,7 +363,7 @@ impl Account {
             let mut client = Codex::start(cmd).await?;
             ensure!(
                 client.read().await?.signed_in(),
-                "Sign in with ChatGPT before listing models"
+                "Entre com o ChatGPT antes de listar os modelos"
             );
             let value = client
                 .request(4, "model/list", json!({"limit":100,"includeHidden":false}))
@@ -380,12 +380,12 @@ impl Account {
                 .collect();
             ensure!(
                 !models.is_empty(),
-                "No models returned. Choose the CLI default."
+                "Nenhum modelo retornado. Escolha o padrão da CLI."
             );
             Ok(models)
         })
         .await
-        .context("Model directory timed out")?
+        .context("A lista de modelos excedeu o tempo limite")?
     }
 }
 
@@ -400,9 +400,9 @@ impl Codex {
         let mut child = cmd
             .args(["app-server", "--listen", "stdio://"])
             .spawn()
-            .context("Unable to start the Codex app server")?;
+            .context("Não foi possível iniciar o app server do Codex")?;
         let reader = FramedRead::new(
-            child.stdout.take().context("Missing app server stream")?,
+            child.stdout.take().context("Fluxo do app server ausente")?,
             LinesCodec::new_with_max_length(1_048_576),
         );
         let mut session = Self {
@@ -410,7 +410,7 @@ impl Codex {
             reader,
             completions: vec![],
         };
-        session.request(1,"initialize",json!({"clientInfo":{"name":"reflexdesk","title":"AteliÃª","version":env!("CARGO_PKG_VERSION")},"capabilities":{"experimentalApi":false}})).await?;
+        session.request(1,"initialize",json!({"clientInfo":{"name":"reflexdesk","title":"Ateliê","version":env!("CARGO_PKG_VERSION")},"capabilities":{"experimentalApi":false}})).await?;
         session.send(json!({"method":"initialized"})).await?;
         Ok(session)
     }
@@ -419,7 +419,7 @@ impl Codex {
             .child
             .stdin
             .as_mut()
-            .context("Codex connection closed")?;
+            .context("A conexão com o Codex foi fechada")?;
         sink.write_all(format!("{message}\n").as_bytes()).await?;
         sink.flush().await?;
         Ok(())
@@ -429,15 +429,15 @@ impl Codex {
             .reader
             .next()
             .await
-            .context("Codex connection ended")?
-            .context("Invalid Codex reply")?;
-        let v: Value = serde_json::from_str(&line).context("Invalid Codex response")?;
+            .context("A conexão com o Codex terminou")?
+            .context("Resposta do Codex inválida")?;
+        let v: Value = serde_json::from_str(&line).context("Resposta do Codex inválida")?;
         if v["method"] == "account/login/completed" {
             let p = &v["params"];
             if let Some(id) = p["loginId"].as_str().filter(|s| s.len() <= 256) {
                 ensure!(
                     self.completions.len() < 16,
-                    "Unexpected sign-in notifications"
+                    "Notificações de login inesperadas"
                 );
                 self.completions.push((id.into(), p["success"] == true));
             }
@@ -452,7 +452,7 @@ impl Codex {
             if v["id"] == id && v.get("method").is_none() {
                 ensure!(
                     v.get("error").is_none() && v.get("result").is_some(),
-                    "Codex rejected the request. Check the CLI version and login."
+                    "O Codex recusou o pedido. Verifique a versão da CLI e o login."
                 );
                 return Ok(v["result"].clone());
             }
@@ -515,7 +515,7 @@ fn browser(url: &str) -> Result<()> {
         let url = CString::new(url)?;
         ensure!(
             unsafe { rd_login_browser(url.as_ptr()) },
-            "Open your default browser to sign in"
+            "Abra seu navegador padrão para entrar"
         );
         Ok(())
     }
@@ -527,7 +527,7 @@ fn browser(url: &str) -> Result<()> {
         };
         let url = HSTRING::from(url);
         let result = unsafe { ShellExecuteW(None, w!("open"), &url, None, None, SW_SHOWNORMAL) };
-        ensure!(result.0 as usize > 32, "Cannot open your default browser");
+        ensure!(result.0 as usize > 32, "Não foi possível abrir seu navegador padrão");
         Ok(())
     }
     #[cfg(not(any(windows, target_os = "macos")))]
@@ -540,7 +540,7 @@ pub fn setup_guide(name: &str) -> Result<()> {
         "codex" => "https://developers.openai.com/codex/cli/",
         "claude" => "https://code.claude.com/docs/en/quickstart",
         "local" => "https://ollama.com/download",
-        _ => bail!("Unknown setup guide"),
+        _ => bail!("Guia de configuração desconhecido"),
     })
 }
 
@@ -570,7 +570,7 @@ impl Drop for Lease<'_> {
 impl LoginManager {
     fn begin(&self, name: &str, id: Uuid) -> Result<Lease<'_>> {
         let mut pending = self.0.lock().unwrap();
-        ensure!(pending.is_none(), "Another sign-in is in progress");
+        ensure!(pending.is_none(), "Outro login está em andamento");
         let (tx, rx) = mpsc::channel(1);
         let cancel = CancellationToken::new();
         *pending = Some(Pending {
@@ -599,37 +599,37 @@ impl LoginManager {
         self.0.lock().unwrap().is_some()
     }
     pub fn control(&self, id: &str, action: &str, code: &str) -> Result<()> {
-        let request = Uuid::parse_str(id).context("Invalid request ID")?;
+        let request = Uuid::parse_str(id).context("ID de pedido inválido")?;
         let pending = self.0.lock().unwrap();
         let p = pending
             .as_ref()
             .filter(|p| p.id == request)
-            .context("Sign-in no longer active")?;
+            .context("O login não está mais ativo")?;
         match action {
             "cancel" => p.cancel.cancel(),
             "reopen" => {
-                let url = p.url.clone().context("Waiting for a browser link")?;
+                let url = p.url.clone().context("Aguardando um link do navegador")?;
                 drop(pending);
                 browser(&url)?;
             }
             "code" if p.name == "claude" => {
                 ensure!(
                     (4..=4096).contains(&code.len()) && code.bytes().all(|c| c.is_ascii_graphic()),
-                    "Enter the one-time sign-in code"
+                    "Digite o código de login de uso único"
                 );
                 p.code
                     .try_send(code.into())
-                    .map_err(|_| anyhow::anyhow!("The provider is not waiting for a code"))?;
+                    .map_err(|_| anyhow::anyhow!("O provedor não está aguardando um código"))?;
             }
-            _ => bail!("Unknown sign-in control"),
+            _ => bail!("Controle de login desconhecido"),
         }
         Ok(())
     }
     pub async fn login(&self, id: &str, account: Account, keys: &Keys) -> Result<()> {
-        ensure!(!account.token, "Switch to CLI sign-in first");
+        ensure!(!account.token, "Mude para o login pela CLI primeiro");
         let mut lease = self.begin(
             &account.name,
-            Uuid::parse_str(id).context("Invalid request ID")?,
+            Uuid::parse_str(id).context("ID de pedido inválido")?,
         )?;
         let work = tempfile::tempdir()?;
         account.prepare()?;
@@ -639,27 +639,27 @@ impl LoginManager {
             match account.name.as_str() {
                 "codex" => lease.codex(cmd, browser).await?,
                 "claude" | "gws" => lease.external(cmd, &account.name).await?,
-                _ => bail!("Unknown subscription"),
+                _ => bail!("Assinatura desconhecida"),
             }
             ensure!(
                 account.status(keys).await.signed_in(),
-                "Sign-in could not be verified. Check the selected profile."
+                "Não foi possível verificar o login. Verifique o perfil selecionado."
             );
             Ok(())
         };
         timeout(Duration::from_secs(300), flow)
             .await
-            .context("Sign-in expired. Start again.")?
+            .context("O login expirou. Comece de novo.")?
     }
 }
 impl Lease<'_> {
     fn link(&self, name: &str, raw: &str) -> Result<String> {
-        let link = sign_in_link(name, raw).context("Unexpected provider sign-in link")?;
+        let link = sign_in_link(name, raw).context("Link de login do provedor inesperado")?;
         let mut lock = self.manager.0.lock().unwrap();
         let flow = lock
             .as_mut()
             .filter(|v| v.id == self.id)
-            .context("Sign-in expired")?;
+            .context("O login expirou")?;
         flow.url = Some(link.clone());
         Ok(link)
     }
@@ -669,19 +669,19 @@ impl Lease<'_> {
             let reply = client
                 .request(3, "account/login/start", json!({"type":"chatgpt"}))
                 .await?;
-            ensure!(reply["type"] == "chatgpt", "Expected ChatGPT sign-in");
+            ensure!(reply["type"] == "chatgpt", "Esperava login com o ChatGPT");
             let id = reply["loginId"]
                 .as_str()
                 .filter(|s| !s.is_empty() && s.len() <= 256)
-                .context("Missing sign-in request ID")?
+                .context("ID do pedido de login ausente")?
                 .to_owned();
             let link = self.link("codex", reply["authUrl"].as_str().unwrap_or_default())?;
             open(&link)?;
             Ok::<_, anyhow::Error>((client, id))
         };
         let (mut client, id) = tokio::select! {biased;
-            _=self.cancel.cancelled()=>bail!("Sign-in cancelled"),
-            r=timeout(Duration::from_secs(20),pending)=>r.context("Unable to start ChatGPT sign-in. Check the CLI version.")??,
+            _=self.cancel.cancelled()=>bail!("Login cancelado"),
+            r=timeout(Duration::from_secs(20),pending)=>r.context("Não foi possível iniciar o login com o ChatGPT. Verifique a versão da CLI.")??,
         };
         let expiry = tokio::time::sleep(Duration::from_secs(255));
         tokio::pin!(expiry);
@@ -690,12 +690,12 @@ impl Lease<'_> {
                 break if *success {
                     Ok(())
                 } else {
-                    Err(anyhow::anyhow!("ChatGPT sign-in failed. Please try again."))
+                    Err(anyhow::anyhow!("O login com o ChatGPT falhou. Tente novamente."))
                 };
             }
             tokio::select! {biased;
-                _=self.cancel.cancelled()=>break Err(anyhow::anyhow!("Sign-in cancelled")),
-                _=&mut expiry=>break Err(anyhow::anyhow!("Sign-in expired. Start again.")),
+                _=self.cancel.cancelled()=>break Err(anyhow::anyhow!("Login cancelado")),
+                _=&mut expiry=>break Err(anyhow::anyhow!("O login expirou. Comece de novo.")),
                 line=client.next()=>{line?;}
             }
         };
@@ -708,7 +708,7 @@ impl Lease<'_> {
         } else {
             ensure!(
                 client.read().await?.signed_in(),
-                "ChatGPT did not confirm a subscription session"
+                "O ChatGPT não confirmou uma sessão de assinatura"
             );
         }
         client.close().await;
@@ -730,23 +730,23 @@ impl Lease<'_> {
         let mut child = cmd
             .stderr(Stdio::piped())
             .spawn()
-            .context("Could not launch sign-in")?;
+            .context("Não foi possível iniciar o login")?;
         let mut stdin = child.stdin.take();
         let stdout = FramedRead::new(
-            child.stdout.take().context("No sign-in stream")?,
+            child.stdout.take().context("Sem fluxo de login")?,
             LinesCodec::new_with_max_length(32768),
         );
         let stderr = FramedRead::new(
-            child.stderr.take().context("No sign-in stream")?,
+            child.stderr.take().context("Sem fluxo de login")?,
             LinesCodec::new_with_max_length(32768),
         );
         let mut lines = futures_util::stream::select(stdout, stderr);
         let mut closed = false;
         loop {
             tokio::select! {biased;
-                _=self.cancel.cancelled()=>{let _=child.kill().await;bail!("Sign-in cancelled")}
+                _=self.cancel.cancelled()=>{let _=child.kill().await;bail!("Login cancelado")}
                 status=child.wait()=>{
-                    ensure!(status?.success(),"The provider could not complete sign-in. Try again.");
+                    ensure!(status?.success(),"O provedor não conseguiu concluir o login. Tente novamente.");
                     return Ok(())
                 }
                 Some(code)=self.code.recv(),if stdin.is_some()=>{
@@ -758,7 +758,7 @@ impl Lease<'_> {
                 }
                 line=lines.next(),if !closed=>{
                     let Some(line)=line else{closed=true;continue};
-                    for word in line.context("Unable to read provider sign-in")?.split_ascii_whitespace() {
+                    for word in line.context("Não foi possível ler o login do provedor")?.split_ascii_whitespace() {
                         if word.starts_with("https://") && sign_in_link(name,word).is_some() {self.link(name,word)?;break;}
                     }
                 }
@@ -1021,11 +1021,11 @@ mod tests {
             .await
             .unwrap_err()
             .to_string()
-            .contains("too large"));
+            .contains("grande demais"));
         let cmd = node("setInterval(()=>{},500)");
         let timeout = output(cmd, &"x".repeat(1_000_000), 1, 100)
             .await
             .unwrap_err();
-        assert!(timeout.to_string().contains("timed out"));
+        assert!(timeout.to_string().contains("tempo limite"));
     }
 }

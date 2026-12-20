@@ -187,6 +187,19 @@ fn a_spoken_leadin_preserves_the_workflow_name() {
     ] {
         assert_eq!(command(said), Some(Command::List), "{said}");
     }
+    for (said, name) in [
+        ("Salve este fluxo como Manchetes do dia.", Some("Manchetes do dia")),
+        ("Ok, salve isso como fluxo", None),
+        ("Lembre como você fez isso e chame de Caixa zerada", Some("Caixa zerada")),
+    ] {
+        assert_eq!(command(said), Some(Command::Save(name)), "{said}");
+    }
+    for said in ["Mostre meus fluxos", "quais fluxos eu tenho salvos?", "liste os fluxos salvos"] {
+        assert_eq!(command(said), Some(Command::List), "{said}");
+    }
+    for said in ["não salve este fluxo", "o que é um fluxo?", "salve este documento como Relatório"] {
+        assert_eq!(command(said), None, "{said}");
+    }
     // A refusal, a question about the feature and an ordinary memory are not commands.
     for said in [
         "don't save this workflow",
@@ -208,8 +221,10 @@ fn command_text<'a>(goal: &'a str, whole: &'a str) -> Option<Command<'a>> {
         regex::Regex::new(concat!(
             r"(?i)^(?:remember how you did (?:that|this|it|the last one)",
             r"|(?:save|remember|store|keep) (?:(?:that|this|it|the last one) )?(?:as )?",
-            r"(?:a |the |my )?(?:last )?work ?flow)",
-            r"(?:,?\s+(?:as|named|called|and (?:call|name) it|call it|name it)\s+(?P<name>.+))?$"
+            r"(?:a |the |my )?(?:last )?work ?flow",
+            r"|(?:por favor,? )?(?:salve|salvar|guarde|guardar)(?: (?:isso|isto|este|esse|esta|essa|o último))?(?: como)? (?:um |o |meu )?(?:último )?fluxo(?: de trabalho)?",
+            r"|(?:por favor,? )?lembre(?:-se)? (?:de )?como você fez (?:isso|isto|o último))",
+            r"(?:,?\s+(?:as|named|called|and (?:call|name) it|call it|name it|como|chamado|com o nome(?: de)?|e (?:chame|dê o nome)(?: de)?|chame(?: de)?)\s+(?P<name>.+))?$"
         ))
         .unwrap()
     });
@@ -217,7 +232,9 @@ fn command_text<'a>(goal: &'a str, whole: &'a str) -> Option<Command<'a>> {
         regex::Regex::new(concat!(
             r"(?i)^(?:(?:list|show|tell me|what are|which are)(?: me)? (?:all )?(?:of )?",
             r"(?:my |the |your )?(?:saved )?work ?flows(?: (?:do )?(?:i|you) have(?: saved)?)?",
-            r"|what (?:saved )?work ?flows (?:do (?:i|you) have(?: saved)?|are saved|have i saved))$"
+            r"|what (?:saved )?work ?flows (?:do (?:i|you) have(?: saved)?|are saved|have i saved)",
+            r"|(?:(?:me )?(?:liste|listar|mostre|mostrar)|quais são)(?: todos)?(?: os)? (?:meus )?fluxos(?: de trabalho)?(?: salvos)?",
+            r"|quais fluxos(?: de trabalho)? (?:eu tenho(?: salvos)?|estão salvos|você tem(?: salvos)?|salvei))$"
         ))
         .unwrap()
     });
@@ -382,19 +399,19 @@ pub fn page_link_steps(posts: bool, unpinned: bool, new_windows: bool) -> Vec<Wo
     vec![
         WorkflowStep::new(
             "browser_page",
-            "Bind the current browser page and original window",
-            "Confirm the live window and selected page",
+            "Vincular a página atual do navegador e a janela original",
+            "Confirmar a janela ativa e a página selecionada",
         ),
         WorkflowStep::new(
             "select_page_links",
             if unpinned {
-                "Identify the current feed’s posts and exclude pinned posts"
+                "Identificar os posts do feed atual e excluir os posts fixados"
             } else if posts {
-                "Identify the posts on the current page"
+                "Identificar os posts da página atual"
             } else {
-                "Select the requested links from the current page"
+                "Selecionar os links pedidos na página atual"
             },
-            "Use links confirmed on the current page",
+            "Usar links confirmados na página atual",
         ),
         WorkflowStep::new(
             if new_windows {
@@ -403,14 +420,14 @@ pub fn page_link_steps(posts: bool, unpinned: bool, new_windows: bool) -> Vec<Wo
                 "open_browser_tab"
             },
             if new_windows {
-                "Open each selected link in a separate browser window"
+                "Abrir cada link selecionado em uma janela separada do navegador"
             } else {
-                "Open each selected link in a new tab in the original window"
+                "Abrir cada link selecionado em uma nova aba na janela original"
             },
             if new_windows {
-                "Confirm each new window"
+                "Confirmar cada nova janela"
             } else {
-                "Verify and record exactly the tabs created by this run"
+                "Verificar e registrar exatamente as abas criadas nesta execução"
             },
         ),
     ]
@@ -419,8 +436,8 @@ pub fn page_link_steps(posts: bool, unpinned: bool, new_windows: bool) -> Vec<Wo
 pub fn tab_close_step() -> WorkflowStep {
     WorkflowStep::new(
         "close_browser_tabs",
-        "On a request to close them, resolve the tabs opened by this run",
-        "Verify those tabs closed and preserve every other tab in the original window",
+        "Ao pedir para fechá-las, identificar as abas abertas nesta execução",
+        "Verificar que essas abas fecharam e manter todas as outras abas na janela original",
     )
 }
 

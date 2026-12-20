@@ -4294,7 +4294,7 @@ nav button:hover:not(.active) {background:#9863460d}
 }
 #session .composer:focus-within {border-color:#d19371;box-shadow:0 0 0 3px #ca7f5612,0 8px 24px #854b2c0f}
 #session .composer #goal {font-weight:410;color:#2e2c27;font-size:17px}
-#session .composer #goal::placeholder {color:#807a6d}
+#session .composer #goal::placeholder {color:#6b6963}
 #session .composer .go {border-radius:50%;background:#714228; width:38px;height:38px}
 #session .composer:has(#goal:not(:placeholder-shown)) .go {background:#b35a2a}
 #session .command-footer .modes {background:#f4f4f3;padding:3px;border-radius:12px;border:0}
@@ -4670,7 +4670,7 @@ body.live #session[data-view='voice'] .welcome > .state { display: flex; }
   box-shadow: inset 0 1px 0 #dedcd922, inset 0 -1px 0 #00000080, 0 8px 22px #1514111c;
 }
 #session[data-view='voice'] .voice-output {
-  color: #d8b4fe;
+  color: #e2b094;
   background: radial-gradient(ellipse at 50% 100%, #2a2824 0%, #151411 64%, #0d0c0b 100%);
   border-color: #c7c4be33;
   box-shadow: inset 0 1px 0 #ecebe820, inset 0 -1px 0 #00000080, 0 8px 22px #1514111c;

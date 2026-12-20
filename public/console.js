@@ -50,6 +50,22 @@ const phases = {
   dispatched: 'arrow-right',
   unverified: 'warning-circle',
 }
+const phaseNames = {
+  verified: 'Verificado',
+  blocked: 'Bloqueado',
+  review: 'Revisão',
+  preview: 'Prévia',
+  complete: 'Concluído',
+  stopped: 'Parado',
+  routing: 'Roteando',
+  escalated: 'Escalado',
+  research: 'Pesquisa',
+  observed: 'Observado',
+  changed: 'Alterado',
+  dispatched: 'Enviado',
+  unverified: 'Não verificado',
+}
+const phaseName = (phase = '') => phaseNames[phase] || phase.slice(0, 1).toUpperCase() + phase.slice(1)
 
 export function consoleUI(ctx) {
   const { send, notify, protect, current, save } = ctx
@@ -85,8 +101,8 @@ export function consoleUI(ctx) {
           .join('')
       : empty(
           'chat-circle-text',
-          'No saved requests',
-          'Typed exchanges in this chat are stored on this device.',
+          'Nenhum pedido salvo',
+          'As trocas digitadas nesta conversa ficam salvas neste dispositivo.',
         )
     activity()
   }
@@ -141,7 +157,7 @@ export function consoleUI(ctx) {
     active = name
     const session = $('#session')
     session.dataset.view = name
-    session.setAttribute('aria-label', name === 'voice' ? 'Voice conversation' : 'Current session')
+    session.setAttribute('aria-label', name === 'voice' ? 'Conversa por voz' : 'Sessão atual')
     all('.page').forEach((x) => {
       x.hidden = x.id !== (name === 'voice' ? 'session' : name)
     })
@@ -193,11 +209,11 @@ export function consoleUI(ctx) {
     if (text) parts.push(`<div class="answer-copy markdown-message">${renderMarkdown(plain(text))}</div>`)
     if (extra.listing)
       parts.push(
-        `<button type="button" class="soft" data-action="open-product" data-listing="${safe(extra.listing)}">Open listing</button>`,
+        `<button type="button" class="soft" data-action="open-product" data-listing="${safe(extra.listing)}">Abrir anúncio</button>`,
       )
     if (/^data:image\/(?:png|jpeg|webp);base64,/.test(extra?.image || '')) {
       parts.push(
-        `<div class="answer-media"><img src="${safe(extra.image)}" alt="Generated Nano Banana image"><button type="button" class="soft" data-action="open-asset">Open in Studio</button></div>`,
+        `<div class="answer-media"><img src="${safe(extra.image)}" alt="Imagem gerada pelo Nano Banana"><button type="button" class="soft" data-action="open-asset">Abrir no Studio</button></div>`,
       )
     }
     box.innerHTML = parts.join('')
@@ -218,8 +234,8 @@ export function consoleUI(ctx) {
       total = r?.elapsed_ms || clockTotal(c)
     $('#total').textContent = total ? ms(total) : '···'
     $('#elapsed-hint').textContent = r
-      ? `${r.phase[0].toUpperCase() + r.phase.slice(1)} · ${modeName(r.mode)}${r.step ? ` · Step ${r.step}` : ''}`
-      : 'Waiting for the first action'
+      ? `${phaseName(r.phase)} · ${modeName(r.mode)}${r.step ? ` · Etapa ${r.step}` : ''}`
+      : 'Aguardando a primeira ação'
     for (const el of all('.clock')) {
       const v = c[el.dataset.clock] || 0
       el.querySelector('b').textContent = v ? ms(v) + ' ms' : '···'
@@ -230,9 +246,9 @@ export function consoleUI(ctx) {
     detail.hidden = !r?.pick
     if (r?.pick) {
       const { confidence, external, injection, model, choice } = r.pick
-      detail.innerHTML = `<div class="detail-label">${safe(model === 'gemini-decision-2' ? 'Decision 2' : model || 'Model')}<span>${safe(choice)}</span></div>
-      <div>Confidence <b>${pct(confidence)}</b></div><div>External effect <b>${pct(external)}</b></div><div>Injection <b>${pct(injection)}</b></div>
-      ${r.preview?.startsWith('data:image/jpeg;base64,') ? `<img class="preview" src="${safe(r.preview)}" alt="Local step preview">` : ''}`
+      detail.innerHTML = `<div class="detail-label">${safe(model === 'gemini-decision-2' ? 'Decision 2' : model || 'Modelo')}<span>${safe(choice)}</span></div>
+      <div>Confiança <b>${pct(confidence)}</b></div><div>Efeito externo <b>${pct(external)}</b></div><div>Injeção <b>${pct(injection)}</b></div>
+      ${r.preview?.startsWith('data:image/jpeg;base64,') ? `<img class="preview" src="${safe(r.preview)}" alt="Prévia local da etapa">` : ''}`
     } else detail.replaceChildren()
     all('[data-entry]').forEach((b) => b.classList.toggle('selected', entries[Number(b.dataset.entry)] === r))
   }
@@ -245,7 +261,7 @@ export function consoleUI(ctx) {
   function stepSummary(e) {
     const repeated =
       e.message?.toLowerCase() === e.phase || (visibleError === e.req_id && e.phase === 'stopped')
-    return [repeated ? '' : e.phase, e.reason].filter(Boolean).join(' · ')
+    return [repeated ? '' : phaseName(e.phase), e.reason].filter(Boolean).join(' · ')
   }
   function showList() {
     activity()
@@ -253,10 +269,10 @@ export function consoleUI(ctx) {
       ? entries
           .map(
             (e, i) =>
-              `<button data-entry="${i}" class="entry ${e === selected ? 'selected' : ''}"><span class="phase ${safe(e.phase)}">${icon(phases[e.phase] || 'circle')}</span><span class="entry-label"><b>${safe(visibleError === e.req_id && e.phase === 'stopped' ? 'Task stopped' : e.message)}</b><small>${safe(stepSummary(e))}</small></span><span class="entry-time">${clockTotal(e.clocks) ? ms(e.elapsed_ms || clockTotal(e.clocks)) + ' ms' : timeFmt.format(new Date(e.at))}</span>${icon('caret-right')}</button>`,
+              `<button data-entry="${i}" class="entry ${e === selected ? 'selected' : ''}"><span class="phase ${safe(e.phase)}">${icon(phases[e.phase] || 'circle')}</span><span class="entry-label"><b>${safe(visibleError === e.req_id && e.phase === 'stopped' ? 'Tarefa parada' : e.message)}</b><small>${safe(stepSummary(e))}</small></span><span class="entry-time">${clockTotal(e.clocks) ? ms(e.elapsed_ms || clockTotal(e.clocks)) + ' ms' : timeFmt.format(new Date(e.at))}</span>${icon('caret-right')}</button>`,
           )
           .join('')
-      : empty('cursor-click', 'No steps yet', 'Choose a mode and enter a task to see the actions here.')
+      : empty('cursor-click', 'Nenhuma etapa ainda', 'Escolha um modo e digite uma tarefa para ver as ações aqui.')
     $('[data-action="replay"]').disabled = !entries.length
     $('[data-action="jsonl"]').disabled = !entries.length
   }
@@ -265,10 +281,10 @@ export function consoleUI(ctx) {
     el.hidden = !inCall || log !== 'speech'
     const value =
       toolCount === 0
-        ? 'No tool results yet'
+        ? 'Nenhum resultado de ferramenta ainda'
         : toolCount === 1
-          ? '1 tool result'
-          : toolCount + ' tool results'
+          ? '1 resultado de ferramenta'
+          : toolCount + ' resultados de ferramenta'
     if (el.textContent !== value) el.textContent = value
   }
   function showSpeechDeferred() {
@@ -304,22 +320,22 @@ export function consoleUI(ctx) {
           .map((t, index, rows) => {
             const earlier =
               t.callNumber !== callNumber && (!index || rows[index - 1].callNumber === callNumber)
-            const divider = earlier ? '<div class="voice-history">Earlier calls</div>' : ''
+            const divider = earlier ? '<div class="voice-history">Chamadas anteriores</div>' : ''
             const line =
               t.role === 'tool'
-                ? `<div class="speech-line receipt" data-tone="${t.tone}"><span>AteliÃª</span><p>${t.firecrawl ? fireIcon : icon(t.glyph)}${safe(t.text)}</p></div>`
-                : `<div class="speech-line" data-speaker="${t.role}"><span>${t.role === 'user' ? 'You' : t.interrupted ? 'Interrupted' : 'Assistant'}</span>${t.role === 'user' ? `<p>${safe(t.text)}</p>` : `<div class="markdown-message">${mdHtml(t, t.text)}</div>`}</div>`
+                ? `<div class="speech-line receipt" data-tone="${t.tone}"><span>Ateliê</span><p>${t.firecrawl ? fireIcon : icon(t.glyph)}${safe(t.text)}</p></div>`
+                : `<div class="speech-line" data-speaker="${t.role}"><span>${t.role === 'user' ? 'Você' : t.interrupted ? 'Interrompido' : 'Assistente'}</span>${t.role === 'user' ? `<p>${safe(t.text)}</p>` : `<div class="markdown-message">${mdHtml(t, t.text)}</div>`}</div>`
             return divider + line
           })
           .join('')
       : active === 'voice'
-        ? `<div class="voice-transcript-empty">${icon('chats-circle')}${inCall ? 'Your conversation will appear here.' : 'Start a call to see your transcript.'}</div>`
+        ? `<div class="voice-transcript-empty">${icon('chats-circle')}${inCall ? 'Sua conversa vai aparecer aqui.' : 'Comece uma chamada para ver a transcrição.'}</div>`
         : empty(
             'microphone',
-            inCall ? 'Ready for a conversation' : 'No conversation yet',
+            inCall ? 'Pronto para conversar' : 'Nenhuma conversa ainda',
             inCall
-              ? 'Your words and replies will appear here.'
-              : 'Start a call to see the transcript in this window.',
+              ? 'Suas falas e as respostas vão aparecer aqui.'
+              : 'Comece uma chamada para ver a transcrição nesta janela.',
           )
   }
   function showVoiceTools() {
@@ -336,7 +352,7 @@ export function consoleUI(ctx) {
             <div class="tool-summary">
               <div><b>${safe(title)}</b><span>${safe(status)}</span></div>
               ${detail ? `<p>${safe(detail)}</p>` : ''}
-              ${panel ? `<button type="button" data-tab="${panel}">Open ${panel === 'research' ? 'Research' : 'Studio'}${icon('arrow-right')}</button>` : ''}
+              ${panel ? `<button type="button" data-tab="${panel}">Abrir ${panel === 'research' ? 'Pesquisa' : 'Studio'}${icon('arrow-right')}</button>` : ''}
             </div>
           </article>`
         }).join('')
@@ -345,17 +361,17 @@ export function consoleUI(ctx) {
             <img src="./brand.svg" alt="">
             ${['globe', 'image-square', 'cursor-click', 'stack'].map((glyph) => `<span>${icon(glyph)}</span>`).join('')}
           </div>
-          <p>When AteliÃª uses a tool, you’ll see its progress and results here.</p>
+          <p>Quando o Ateliê usar uma ferramenta, você vê o progresso e os resultados aqui.</p>
         </div>`
   }
   function trackVoiceTool(event) {
     const line = voiceLine(event)
     const key = event.callId || Symbol()
     const title = voiceToolName(event.name)
-    const status = event.type === 'tool_started' ? 'Running'
-      : event.type === 'tool_cancelled' ? 'Cancelled'
-      : event.ok !== true ? 'Stopped'
-      : line?.tone === 'success' ? 'Done' : 'Returned'
+    const status = event.type === 'tool_started' ? 'Executando'
+      : event.type === 'tool_cancelled' ? 'Cancelado'
+      : event.ok !== true ? 'Parado'
+      : line?.tone === 'success' ? 'Concluído' : 'Retornou'
     const panel = event.ok === true
       ? { research: 'research', studio: 'studio' }[event.receipt]
       : undefined
@@ -410,8 +426,8 @@ export function consoleUI(ctx) {
       chooseLog('speech')
     } else {
       for (const item of voiceTools.values()) {
-        if (item.status === 'Running') {
-          item.status = 'Call ended'
+        if (item.status === 'Executando') {
+          item.status = 'Chamada encerrada'
           item.tone = 'note'
         }
       }
@@ -479,8 +495,8 @@ export function consoleUI(ctx) {
     const list = $('#saved-workflows')
     if (!matches.length) {
       list.innerHTML = query
-        ? '<p class="hint">No matching workflows.</p>'
-        : '<p class="hint">No saved workflows yet. After a completed task, ask AteliÃª to remember how it did it.</p>'
+        ? '<p class="hint">Nenhum fluxo encontrado.</p>'
+        : '<p class="hint">Nenhum fluxo salvo ainda. Depois de uma tarefa concluída, peça ao Ateliê para lembrar como fez.</p>'
       return
     }
     const steps = (sequence) =>
@@ -490,9 +506,9 @@ export function consoleUI(ctx) {
         <summary>${safe(workflow.name)}</summary>
         ${workflow.request === workflow.name ? '' : `<p>${safe(workflow.request)}</p>`}
         ${steps(workflow.steps)}
-        ${workflow.follow_up?.length ? `<p><b>Follow-up</b></p>${steps(workflow.follow_up)}` : ''}
+        ${workflow.follow_up?.length ? `<p><b>Depois</b></p>${steps(workflow.follow_up)}` : ''}
       </details>
-      <button type="button" class="soft" data-workflow="${index}" aria-label="Use workflow ${safe(workflow.name)}">Use</button>
+      <button type="button" class="soft" data-workflow="${index}" aria-label="Usar o fluxo ${safe(workflow.name)}">Usar</button>
     </article>`).join('')
   }
   function refreshWorkflows() {
@@ -506,7 +522,7 @@ export function consoleUI(ctx) {
         renderWorkflows()
       } catch (error) {
         if (id !== workflowLoad) return
-        if (!savedWorkflows) $('#saved-workflows').textContent = 'Could not load saved workflows.'
+        if (!savedWorkflows) $('#saved-workflows').textContent = 'Não foi possível carregar os fluxos salvos.'
         throw error
       }
     })
@@ -516,7 +532,7 @@ export function consoleUI(ctx) {
     if (!workflow) return
     const input = $('#goal')
     if (input.value.trim()) {
-      notify('Finish your draft before choosing a workflow.', true)
+      notify('Termine seu rascunho antes de escolher um fluxo.', true)
       return
     }
     const prefix = `Use workflow ${JSON.stringify(workflow.name)} for `
@@ -533,12 +549,12 @@ export function consoleUI(ctx) {
       ? matches
           .map(
             (m) =>
-              `<div class="result-row"><div><p>${safe(m.body)}</p><small>${safe(formatWhen(m.at))}</small></div>${button('forget', 'trash', 'Forget this note', 'forget-' + Number(m.id))}</div>`,
+              `<div class="result-row"><div><p>${safe(m.body)}</p><small>${safe(formatWhen(m.at))}</small></div>${button('forget', 'trash', 'Esquecer esta nota', 'forget-' + Number(m.id))}</div>`,
           )
           .join('')
       : $('#find-note').value.trim()
-        ? empty('stack', 'No matching notes', 'Try a different word or phrase.')
-        : empty('stack', 'Keep a detail handy', 'Save a preference or a fact to find it here later.')
+        ? empty('stack', 'Nenhuma nota encontrada', 'Tente outra palavra ou frase.')
+        : empty('stack', 'Guarde um detalhe à mão', 'Salve uma preferência ou um fato para achar aqui depois.')
   }
   function workspace(enabled) {
     if (enabled === workspaceEnabled) return
@@ -553,8 +569,8 @@ export function consoleUI(ctx) {
     $('#matches').innerHTML = enabled
       ? empty(
           'lock-key',
-          'Find a conversation or see your week',
-          'Search by subject or sender. You’ll review every reply before it goes to Drafts.',
+          'Encontre uma conversa ou veja sua semana',
+          'Busque por assunto ou remetente. Você revisa cada resposta antes de ela ir para Rascunhos.',
         )
       : ''
   }
@@ -569,10 +585,10 @@ export function consoleUI(ctx) {
       ? mail
           .map(
             (m, i) =>
-              `<div class="result-row"><div><b>${safe(m.subject || 'Untitled')}</b><p>${safe(m.from || '')}</p><small>${safe(formatWhen(m.when))}</small></div>${kind === 'mail' ? `<button data-reply="${i}" class="soft">Draft reply</button>` : ''}</div>`,
+              `<div class="result-row"><div><b>${safe(m.subject || 'Sem título')}</b><p>${safe(m.from || '')}</p><small>${safe(formatWhen(m.when))}</small></div>${kind === 'mail' ? `<button data-reply="${i}" class="soft">Rascunhar resposta</button>` : ''}</div>`,
           )
           .join('')
-      : empty('calendar-blank', 'No results', 'Try another query or date.')
+      : empty('calendar-blank', 'Nenhum resultado', 'Tente outra busca ou data.')
   }
   function submit(form, fn) {
     $(form).onsubmit = (e) => {
@@ -586,7 +602,7 @@ export function consoleUI(ctx) {
   submit('#lookup', async () => {
     const btn = $('#lookup button'),
       old = btn.innerHTML
-    btn.textContent = 'Collecting…'
+    btn.textContent = 'Coletando…'
     try {
       await send('research', {
         query: $('#query').value.trim(),
@@ -604,7 +620,7 @@ export function consoleUI(ctx) {
     $('#find-note').value = ''
     renderWorkflows()
     await find()
-    notify('Memory saved')
+    notify('Memória salva')
   })
   $('#find-note').oninput = () => {
     renderWorkflows()
@@ -620,25 +636,25 @@ export function consoleUI(ctx) {
       !workspaceEnabled ||
       !dest ||
       !body ||
-      !(await ask('Save an unsent draft?', `Reply to ${dest.to}\n${dest.subject}\n\n${body}`, 'Save draft'))
+      !(await ask('Salvar um rascunho não enviado?', `Resposta para ${dest.to}\n${dest.subject}\n\n${body}`, 'Salvar rascunho'))
     )
       return
     if (!workspaceEnabled || dest !== replyTo) return
     const r = await send('workspace', { kind: 'draft', confirmed: true, id: dest.id, body })
-    if (!r.draft) throw Error('Could not verify the draft.')
+    if (!r.draft) throw Error('Não foi possível confirmar o rascunho.')
     $('#draft').hidden = true
     $('#reply').value = ''
-    notify('Reply saved in Drafts')
+    notify('Resposta salva em Rascunhos')
   })
   $('#vessel').onchange = (e) =>
     protect(e.target, async () => {
       try {
         if (config.dirty()) {
           tab('connections')
-          throw Error('Save or discard your changes before switching models.')
+          throw Error('Salve ou descarte suas mudanças antes de trocar de modelo.')
         }
         await save(executionPrefs(e.target.value))
-        notify('Execution model updated')
+        notify('Modelo de execução atualizado')
       } finally {
         e.target.value = executionChoice(current().prefs)
       }
@@ -693,9 +709,9 @@ export function consoleUI(ctx) {
       if (
         action === 'forget' &&
         (await ask(
-          'Forget this memory?',
-          'This removes the note and its search vector from this device.',
-          'Forget',
+          'Esquecer esta memória?',
+          'Isso remove a nota e o vetor de busca dela deste dispositivo.',
+          'Esquecer',
         ))
       ) {
         const cls = [...b.classList].find((c) => c.startsWith('forget-'))
@@ -707,9 +723,9 @@ export function consoleUI(ctx) {
       if (
         action === 'clear' &&
         (await ask(
-          'Clear activity?',
-          'This deletes the local action log, its previews and the current transcript. Saved memories and usage totals stay on this device.',
-          'Clear',
+          'Limpar atividade?',
+          'Isso apaga o registro local de ações, as prévias e a transcrição atual. Memórias salvas e totais de uso continuam neste dispositivo.',
+          'Limpar',
         ))
       ) {
         await send('clear')
@@ -727,7 +743,7 @@ export function consoleUI(ctx) {
       }
       if (action === 'jsonl') {
         await send('export', { format: 'jsonl' })
-        notify('Log saved to Downloads')
+        notify('Registro salvo em Downloads')
       }
       if (action === 'replay') {
         if (replay) {

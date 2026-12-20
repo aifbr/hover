@@ -342,12 +342,12 @@ impl Item {
         if v.cents > self.cents {
             let diff = v.cents - self.cents;
             format!(
-                " It costs ${:.2} less than the {name} listing.",
+                " Custa ${:.2} a menos que o anúncio de {name}.",
                 diff as f64 / 100.
             )
         } else if v.cents < self.cents && self.stars > v.stars && self.ratings >= 3 {
             format!(
-                " The {name} costs less at {}, with a {}/5 rating.",
+                " O {name} custa menos ({}), com nota {}/5.",
                 v.price, v.stars
             )
         } else {
@@ -368,11 +368,11 @@ impl Item {
             .filter(|n| *n > 0)
             .zip(stars(&details.stars));
         if let Some((count, score)) = confirmed {
-            format!("{score}/5 from {count} ratings")
+            format!("{score}/5 em {count} avaliações")
         } else if !self.stars.is_empty() && self.ratings > 0 {
-            format!("{}/5 from {} ratings", self.stars, self.ratings)
+            format!("{}/5 em {} avaliações", self.stars, self.ratings)
         } else {
-            "No rating confirmed".to_owned()
+            "Nenhuma nota confirmada".to_owned()
         }
     }
 }

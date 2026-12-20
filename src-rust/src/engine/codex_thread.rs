@@ -35,10 +35,10 @@ impl Thread {
     fn accept(&mut self, event: &Value) -> Result<()> {
         match event["type"].as_str() {
             Some("thread.started") => {
-                ensure!(self.id.is_none(), "Unexpected second Codex thread");
+                ensure!(self.id.is_none(), "Segunda thread do Codex inesperada");
                 self.id = Some(
                     serde_json::from_value(event["thread_id"].clone())
-                        .context("Codex returned an invalid thread ID")?,
+                        .context("O Codex retornou um ID de thread inválido")?,
                 );
             }
             Some("item.completed") if event["item"]["type"] == "agent_message" => {
@@ -48,7 +48,7 @@ impl Thread {
                     .to_owned();
             }
             Some("turn.failed") => {
-                bail!("Codex could not finish. Check the thread and your subscription.")
+                bail!("O Codex não conseguiu terminar. Confira a thread e sua assinatura.")
             }
             Some("turn.completed") => self.completed = true,
             _ => {}
@@ -58,10 +58,10 @@ impl Thread {
     fn result(self) -> Result<(Uuid, String)> {
         ensure!(
             self.completed && !self.reply.trim().is_empty(),
-            "Codex stopped before answering. Check the thread before retrying."
+            "O Codex parou antes de responder. Confira a thread antes de tentar de novo."
         );
         Ok((
-            self.id.context("Codex did not confirm a thread")?,
+            self.id.context("O Codex não confirmou uma thread")?,
             self.reply,
         ))
     }
@@ -84,24 +84,24 @@ impl Run<'_> {
     pub(super) async fn codex_thread(&mut self, c: &Session<'_>, question: &str) -> Result<Value> {
         ensure!(
             self.origin != Origin::Mcp,
-            "Only a local request can start a Codex thread"
+            "Só um pedido local pode iniciar uma thread do Codex"
         );
         ensure!(
             self.mode != Mode::Background,
-            "Choose Safety or YOLO to start a Codex thread"
+            "Escolha Safety ou YOLO para iniciar uma thread do Codex"
         );
         if !self.mode.drives_desktop() {
-            return Ok(json!({"proposed":"Ask Codex in a new thread","needs_drive":true}));
+            return Ok(json!({"proposed":"Perguntar ao Codex em uma nova thread","needs_drive":true}));
         }
         c.p.require_network()?;
-        self.via = "Codex · New thread".into();
+        self.via = "Codex · Nova thread".into();
         if !self.mode.bypasses_review(self.origin) {
             self.review(Review {
                 nonce: Uuid::new_v4().to_string(),
                 req_id: self.id.clone(),
-                label: "Start a new Codex thread".into(),
-                context: "Codex · Read-only web search".into(),
-                reason: "Send this question and keep the thread in Codex.".into(),
+                label: "Iniciar uma nova thread do Codex".into(),
+                context: "Codex · Busca na web somente leitura".into(),
+                reason: "Enviar esta pergunta e manter a thread no Codex.".into(),
                 details: c.k.redactor.display(question),
                 probability: 1.,
                 rect: Rect::default(),
@@ -111,19 +111,19 @@ impl Run<'_> {
         }
         self.check_drive_mode()?;
         self.engine.lock.hands_off(self.ticket);
-        self.log("routing", "Starting a Codex thread", "", None, None, None)?;
+        self.log("routing", "Iniciando uma thread do Codex", "", None, None, None)?;
         let account = crate::accounts::Account::from_prefs("codex", c.p)?;
         account.authorize(c.k).await?;
         let mut cmd = account.command(c.k)?;
         let work = crate::settings::data_dir().join("Codex");
-        ensure!(!work.is_symlink(), "Choose a local Codex folder");
+        ensure!(!work.is_symlink(), "Escolha uma pasta local do Codex");
         crate::settings::private_dir(&work)?;
         cmd.current_dir(work);
         providers::codex_command(&mut cmd, c.p, true);
         cmd.arg("-");
         self.ready().await?;
-        let mut child = cmd.spawn().context("Could not start Codex")?;
-        let mut input = child.stdin.take().context("Missing Codex input")?;
+        let mut child = cmd.spawn().context("Não foi possível iniciar o Codex")?;
+        let mut input = child.stdin.take().context("Entrada do Codex ausente")?;
         input.write_all(question.as_bytes()).await?;
         input.shutdown().await?;
         drop(input);
@@ -131,7 +131,7 @@ impl Run<'_> {
             child
                 .stdout
                 .take()
-                .context("Missing Codex result")?
+                .context("Resultado do Codex ausente")?
                 .take(4_194_304),
         )
         .lines();
@@ -140,16 +140,16 @@ impl Run<'_> {
             if line.trim().is_empty() {
                 continue;
             }
-            let event: Value = serde_json::from_str(&line).context("Invalid Codex response")?;
+            let event: Value = serde_json::from_str(&line).context("Resposta inválida do Codex")?;
             thread.accept(&event)?;
             if event["type"] == "thread.started" {
-                self.log("working", "Codex is working", "", None, None, None)?;
+                self.log("working", "O Codex está trabalhando", "", None, None, None)?;
             }
         }
         drop(lines);
         ensure!(
             child.wait().await?.success(),
-            "Codex stopped. Check the thread and your subscription."
+            "O Codex parou. Confira a thread e sua assinatura."
         );
         let (id, reply) = thread.result()?;
         // The exec process owns the thread until it exits. Opening the deep
@@ -159,7 +159,7 @@ impl Run<'_> {
         }
         self.log(
             "complete",
-            "Codex answered in a new thread",
+            "O Codex respondeu em uma nova thread",
             "",
             None,
             None,

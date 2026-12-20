@@ -151,7 +151,7 @@ impl Run<'_> {
         if let Some((pid, id)) = expected {
             ensure!(
                 frame.window.pid == pid && (id == 0 || frame.window.id == id),
-                "Focus changed. I stopped before working in a different window."
+                "O foco mudou. Parei antes de agir em outra janela."
             );
         }
         self.check_agent_frame(frame)
@@ -159,18 +159,18 @@ impl Run<'_> {
     pub(super) fn check_agent_frame(&mut self, mut frame: Frame) -> Result<Frame> {
         ensure!(
             !frame.restricted && !guard::private_window(&frame.window),
-            "Protected window excluded"
+            "Janela protegida excluída"
         );
         if let Some(area) = guard::injection_region(&frame) {
             self.log(
                 "blocked",
-                "Untrusted instructions detected",
-                "Control stopped",
+                "Instruções não confiáveis detectadas",
+                "Controle interrompido",
                 None,
                 None,
                 Some(area),
             )?;
-            bail!("I stopped before sharing an untrusted screen or taking another action.");
+            bail!("Parei antes de compartilhar uma tela não confiável ou fazer outra ação.");
         }
         // No raw image may enter the local journal when a screen contains secrets.
         if frame.targets.iter().any(|t| t.protected)
@@ -252,14 +252,14 @@ impl Run<'_> {
                     engine.brain.plan(c, goal, view, &self.planning),
                 )
                 .await
-                .context("The execution model took too long. No input sent.")??;
+                .context("O modelo de execução demorou demais. Nenhuma entrada enviada.")??;
                 ensure!(
                     !steps.is_empty()
                         && steps.len() <= 10
                         && steps
                             .iter()
                             .all(|s| s.click == Some(ClickBinding::ExactLabel)),
-                    "The execution model could not match the requested buttons"
+                    "O modelo de execução não encontrou os botões pedidos"
                 );
                 self.ready().await?;
                 engine.event("plan",json!({"req_id":self.id,"steps":steps.iter().map(|s|c.k.redactor.display(&s.goal)).collect::<Vec<_>>()}));
@@ -281,7 +281,7 @@ impl Run<'_> {
                             .next_move(c, goal, &history, clean.as_ref(), &self.planning),
                     )
                     .await
-                    .context("The execution model took too long. No further input was sent.")?
+                    .context("O modelo de execução demorou demais. Nenhuma outra entrada foi enviada.")?
                 };
                 let click = |p: &Pick| {
                     named_next(goal, count, clean.as_ref()?, p).map(|t| AgentMove::Click {
@@ -338,11 +338,11 @@ impl Run<'_> {
             let (mut step, hint, choice) = match mv {
                 AgentMove::Clarify { question } => {
                     let question = short(&c.k.redactor.display(question.trim()), 320);
-                    ensure!(!question.is_empty(), "The model returned an empty question");
+                    ensure!(!question.is_empty(), "O modelo retornou uma pergunta vazia");
                     self.log(
                         "complete",
                         &question,
-                        "Waiting for more detail",
+                        "Aguardando mais detalhes",
                         None,
                         None,
                         None,
@@ -352,11 +352,11 @@ impl Run<'_> {
                 AgentMove::Done { answer } => {
                     ensure!(
                         !answer.trim().is_empty(),
-                        "The model returned an empty reply"
+                        "O modelo retornou uma resposta vazia"
                     );
                     ensure!(
                         count > 0,
-                        "The execution model stopped without taking any action."
+                        "O modelo de execução parou sem fazer nenhuma ação."
                     );
                     if count < required_actions(goal)
                         && turn < 12
@@ -369,30 +369,30 @@ impl Run<'_> {
                         continue;
                     }
                     ensure!(count >= required_actions(goal),
-                        "The execution model stopped before completing all requested steps. Check the current window.");
+                        "O modelo de execução parou antes de concluir todos os passos pedidos. Confira a janela atual.");
                     if !last_verified {
                         self.log(
                             "unverified",
-                            "Result unconfirmed",
-                            "No further input sent",
+                            "Resultado não confirmado",
+                            "Nenhuma outra entrada enviada",
                             None,
                             None,
                             None,
                         )?;
                         return Ok(
-                            json!({"answer":"I sent the action once, but couldn’t verify the result. Check the active window.","steps":count,"verified":false}),
+                            json!({"answer":"Enviei a ação uma vez, mas não consegui verificar o resultado. Confira a janela ativa.","steps":count,"verified":false}),
                         );
                     }
                     let reply = c.k.redactor.display(&answer);
-                    self.log("complete", "Model replied", "", None, None, None)?;
+                    self.log("complete", "O modelo respondeu", "", None, None, None)?;
                     return Ok(json!({"answer":reply,"steps":count,"verified":true}));
                 }
                 AgentMove::Wait { ms, reason } => {
                     waits += 1;
-                    ensure!(waits<=if count>0 {6}else{2} && observed.is_some(),"The page didn’t settle. I stopped without opening another browser or resending input.");
+                    ensure!(waits<=if count>0 {6}else{2} && observed.is_some(),"A página não estabilizou. Parei sem abrir outro navegador nem reenviar a entrada.");
                     self.log(
                         "observed",
-                        "Waiting for the window",
+                        "Aguardando a janela",
                         &c.k.redactor.display(&reason),
                         None,
                         None,
@@ -421,16 +421,16 @@ impl Run<'_> {
                     let explicit = launch_allowed_by_goal(goal, &nav);
                     ensure!(
                         !current_view || explicit,
-                        "I couldn't identify the requested target on the current page."
+                        "Não consegui identificar o alvo pedido na página atual."
                     );
                     ensure!(
                         launches.insert(nav.target().trim().to_lowercase()),
-                        "I already requested that destination. I won’t open it twice."
+                        "Já pedi esse destino. Não vou abrir duas vezes."
                     );
                     if count > 0 && matches!(nav.destination, navigation::Destination::App(_)) {
                         ensure!(
                             explicit,
-                            "Stopped before switching to an unrequested application."
+                            "Parei antes de trocar para um aplicativo que não foi pedido."
                         );
                     }
                     let receipt = self
@@ -447,13 +447,13 @@ impl Run<'_> {
                         if has_followup(goal) || !navigation_first || required_actions(goal) > 1 {
                             self.log(
                                 "unverified",
-                                "Task unfinished",
-                                "Destination could not be confirmed. No follow-up input sent.",
+                                "Tarefa não concluída",
+                                "Não foi possível confirmar o destino. Nenhuma entrada seguinte enviada.",
                                 None,
                                 None,
                                 None,
                             )?;
-                            bail!("Task unfinished. I requested {} but couldn’t confirm the destination, so the remaining steps did not run.",c.k.redactor.display(nav.target()));
+                            bail!("Tarefa não concluída. Pedi {}, mas não consegui confirmar o destino, então os passos restantes não rodaram.",c.k.redactor.display(nav.target()));
                         }
                         return Ok(receipt.value);
                     };
@@ -464,10 +464,10 @@ impl Run<'_> {
                             return Ok(receipt.value);
                         }
                         bail!(
-                            "{} I couldn’t read the active window to finish the remaining steps.",
+                            "{} Não consegui ler a janela ativa para concluir os passos restantes.",
                             receipt.value["answer"]
                                 .as_str()
-                                .unwrap_or("Launch requested.")
+                                .unwrap_or("Abertura solicitada.")
                         );
                     }
                     expected = Some((pid, 0));
@@ -485,7 +485,7 @@ impl Run<'_> {
                     let dir = direction.to_lowercase();
                     ensure!(
                         matches!(dir.as_str(), "up" | "down"),
-                        "Unknown scroll direction"
+                        "Direção de rolagem desconhecida"
                     );
                     (
                         Step::new(format!("Scroll {dir}")),
@@ -549,8 +549,8 @@ impl Run<'_> {
                     None,
                 ),
             };
-            let mut f = observed.context("The requested destination isn’t open. No input sent.")?;
-            let view = clean.as_ref().context("No window available")?;
+            let mut f = observed.context("O destino pedido não está aberto. Nenhuma entrada enviada.")?;
+            let view = clean.as_ref().context("Nenhuma janela disponível")?;
             step.valid()?;
             ensure!(
                 !c.k.redactor.secret(&serde_json::to_string(&step)?)
@@ -558,7 +558,7 @@ impl Run<'_> {
                         .text
                         .as_deref()
                         .is_some_and(|t| t.contains("[private]")),
-                "Remove private values from this step"
+                "Remova os dados privados deste passo"
             );
             if choice.is_none() && step.text.is_none() && !step.double && step.drag_to.is_none() {
                 step.click = Some(ClickBinding::Requested);
@@ -596,7 +596,7 @@ impl Run<'_> {
                     pick.choice.as_str(),
                     "wait_loading" | "step_complete" | "escalate_planner"
                 ),
-                "The requested target wasn’t confirmed. No input sent."
+                "O alvo pedido não foi confirmado. Nenhuma entrada enviada."
             );
             let action = Action::resolve(view, &step, &pick)?;
             // Do not count waits or summaries as actions. Prevent the same input
@@ -611,7 +611,7 @@ impl Run<'_> {
             let repeatable = matches!(action.gesture, Gesture::Scroll { .. });
             ensure!(
                 actions.insert(key) || repeatable,
-                "Already sent this action once. I stopped before repeating it."
+                "Já enviei esta ação uma vez. Parei antes de repetir."
             );
             let result = self
                 .execute_agent_action(c, &mut f, &step, &pick, &action)
@@ -638,7 +638,7 @@ impl Run<'_> {
                 }
             ));
         }
-        bail!("Step limit reached after {count} actions. The goal is still unconfirmed.")
+        bail!("Limite de passos atingido após {count} ações. O objetivo ainda não foi confirmado.")
     }
 
     async fn resolve_agent_pick(
@@ -659,7 +659,7 @@ impl Run<'_> {
         }
         let mut pick = self.engine.brain.choose(c, clean, s, None, false).await?;
         if pick.injection >= 0.45 {
-            bail!("Untrusted screen instructions detected. No input sent.")
+            bail!("Instruções não confiáveis detectadas na tela. Nenhuma entrada enviada.")
         }
         if pick.choice == "escalate_planner"
             || pick.confidence < 0.70
@@ -667,7 +667,7 @@ impl Run<'_> {
         {
             ensure!(
                 pick.model != "planner" && pick.model != decision::FALLBACK_MODEL,
-                "The model could not identify a safe target."
+                "O modelo não conseguiu identificar um alvo seguro."
             );
             let mut next = self.engine.brain.choose(c, clean, s, None, true).await?;
             next.external = next.external.max(pick.external);
@@ -678,7 +678,7 @@ impl Run<'_> {
         if let Some(hint) = hint.filter(|id| clean.find(id).is_some()) {
             ensure!(
                 pick.choice == hint,
-                "The execution model and target selector disagreed. No input sent."
+                "O modelo de execução e o seletor de alvo discordaram. Nenhuma entrada enviada."
             );
         }
         Ok(pick)
@@ -702,17 +702,17 @@ impl Run<'_> {
             Verdict::Block(why) => bail!("{why}"),
             Verdict::Preview => {
                 let reason = if self.mode == Mode::Guide {
-                    "Target highlighted"
+                    "Alvo destacado"
                 } else {
-                    "Dry run"
+                    "Simulação"
                 };
                 self.log("preview", &title, reason, Some(f), Some(pick), Some(rect))?;
                 return Ok(Some(
-                    json!({"message":format!("{reason} · {title}. No input sent."),"proposed":title,"needs_drive":self.mode==Mode::DryRun}),
+                    json!({"message":format!("{reason} · {title}. Nenhuma entrada enviada."),"proposed":title,"needs_drive":self.mode==Mode::DryRun}),
                 ));
             }
             Verdict::Confirm(_) | Verdict::Allow => {}
-            _ => bail!("No clear action was identified. No input sent."),
+            _ => bail!("Nenhuma ação clara foi identificada. Nenhuma entrada enviada."),
         }
         engine.device.require_control()?;
         if let Verdict::Confirm(reason) = &verdict {
@@ -774,7 +774,7 @@ impl Run<'_> {
         };
         ensure!(
             same,
-            "The target moved or the screen changed. I discarded the action."
+            "O alvo se moveu ou a tela mudou. Descartei a ação."
         );
         platform::validate(&latest, action, &engine.lock, self.ticket)?;
         self.check_drive_mode()?;
@@ -824,11 +824,11 @@ impl Run<'_> {
                     if gone || typed { "verified" } else { "changed" },
                     &label,
                     if gone {
-                        "Control changed"
+                        "O controle mudou"
                     } else if typed {
-                        "Field changed"
+                        "O campo mudou"
                     } else {
-                        "Window changed"
+                        "A janela mudou"
                     },
                     Some(before),
                     Some(pick),
@@ -853,11 +853,11 @@ impl Run<'_> {
         self.log(
             "unverified",
             &label,
-            "No stable change. Will not retry.",
+            "Nenhuma mudança estável. Não vou tentar de novo.",
             Some(before),
             Some(pick),
             Some(action.target.rect),
         )?;
-        bail!("Input sent once. I couldn’t confirm a change and won’t repeat it.")
+        bail!("Entrada enviada uma vez. Não consegui confirmar uma mudança e não vou repetir.")
     }
 }

@@ -3,7 +3,7 @@ const load = async (src) => {
   const image = new Image()
   image.src = src
   await image.decode()
-  if (image.naturalWidth * image.naturalHeight > 36e6) throw Error('Use an image up to 36 megapixels.')
+  if (image.naturalWidth * image.naturalHeight > 36e6) throw Error('Use uma imagem de até 36 megapixels.')
   return image
 }
 function layer(ctx, item, w, h) {
@@ -244,7 +244,7 @@ export function studio({ send, notify, protect, ask }) {
     if (!file) return
     protect(null, async () => {
       if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 32e6)
-        throw Error('Use a PNG, JPEG or WebP under 32 MB.')
+        throw Error('Use um PNG, JPEG ou WebP com menos de 32 MB.')
       const url = URL.createObjectURL(file)
       try {
         const img = await load(url)
@@ -263,9 +263,9 @@ export function studio({ send, notify, protect, ask }) {
       if (action === 'reset') {
         if (
           !(await ask(
-            'Clear this canvas?',
-            'This removes all open versions and layers from this session.',
-            'Clear canvas',
+            'Limpar esta tela?',
+            'Isso remove todas as versões e camadas abertas nesta sessão.',
+            'Limpar tela',
           ))
         )
           return
@@ -281,24 +281,24 @@ export function studio({ send, notify, protect, ask }) {
         sync()
         return
       }
-      if (reqId) throw Error('Wait for generation or clear this canvas to cancel.')
+      if (reqId) throw Error('Aguarde a geração ou limpe esta tela para cancelar.')
       if (version !== undefined) return choose(Number(version))
       if (action === 'import') $('#image-file').click()
       if (action === 'save-png') {
-        if (!current.base && !current.layers.length) throw Error('Add an image or text first.')
+        if (!current.base && !current.layers.length) throw Error('Adicione uma imagem ou texto primeiro.')
         await send('export', { format: 'png', data: imageURL() })
-        notify('PNG saved to Downloads')
+        notify('PNG salvo em Downloads')
       }
       if (action === 'undo' && undo.length) restore()
       if (action === 'pin' || action === 'circle') {
         split = false
         tool = tool === action ? null : action
-        if (tool) notify('Click the canvas to place a ' + tool)
+        if (tool) notify(tool === 'pin' ? 'Clique na tela para marcar um ponto' : 'Clique na tela para desenhar um círculo')
       }
       if (action === 'compare') split = !split
       if (action === 'add-title') {
         const text = $('#title-text').value.trim()
-        if (!text) throw Error('Enter a headline first.')
+        if (!text) throw Error('Digite um título primeiro.')
         remember()
         current.layers.push({ kind: 'text', text, x: 0.5, y: 0.45 })
         $('#title-text').value = ''
@@ -314,7 +314,7 @@ export function studio({ send, notify, protect, ask }) {
     const update = () => {
       if (id === reqId)
         $('#render-clock').textContent =
-          'Generating · ' + size + ' · ' + ((performance.now() - start) / 1000).toFixed(1) + 's'
+          'Gerando · ' + size + ' · ' + ((performance.now() - start) / 1000).toFixed(1) + 's'
     }
     update()
     ticker = setInterval(update, 100)
@@ -358,7 +358,7 @@ export function studio({ send, notify, protect, ask }) {
         const img = await load(url)
         if (id === reqId) {
           add(img)
-          notify('New version ready')
+          notify('Nova versão pronta')
         }
       } catch (err) {
         if (reqId === id) notify(err, true)

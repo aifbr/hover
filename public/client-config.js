@@ -9,7 +9,7 @@ export function clientConfig(style, launch) {
     launch.args.length !== 1 ||
     launch.args[0] !== 'mcp'
   )
-    throw Error('Invalid local application command.')
+    throw Error('Comando do aplicativo local inválido.')
   const command = launch.command.replace(/^\\\\\?\\(?=[a-z]:\\)/i, '')
   const args = ['mcp']
   if (style === 'toml')
@@ -25,5 +25,5 @@ export function clientConfig(style, launch) {
     return `agy mcp add reflexdesk -- ${quoted} mcp`
   }
   if (style === 'command') return command
-  throw Error('Choose an MCP client format.')
+  throw Error('Escolha um formato de cliente MCP.')
 }

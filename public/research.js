@@ -3,7 +3,9 @@ import { $, icon, safe, select } from './layout.js'
 const asString = (value) => (typeof value === 'object' ? JSON.stringify(value) : String(value ?? ''))
 const pageSize = 60
 const formats = { csv: 'CSV', tsv: 'TSV', json: 'JSON', ndjson: 'JSON Lines' }
-const origins = { local: 'You', voice: 'Voice', mcp: 'MCP client' }
+const origins = { local: 'Você', voice: 'Voz', mcp: 'Cliente MCP' }
+const modes = { auto: 'Automático', search: 'Busca', scrape: 'Leitura de página', extract: 'Extração', dataset: 'Dataset' }
+const modeName = (mode) => modes[mode] || mode
 function label(data) {
   const source = data.rows[0]?.source
   let site = ''
@@ -12,9 +14,9 @@ function label(data) {
   } catch {}
   return [
     `#${data.serial}`,
-    origins[data.origin] || 'You',
-    site || data.mode,
-    data.rows.length + ' ' + (data.rows.length === 1 ? 'row' : 'rows'),
+    origins[data.origin] || 'Você',
+    site || modeName(data.mode),
+    data.rows.length + ' ' + (data.rows.length === 1 ? 'linha' : 'linhas'),
   ].join(' · ')
 }
 export function tables({ send, notify, protect, ask }, tab) {
@@ -47,7 +49,7 @@ export function tables({ send, notify, protect, ask }, tab) {
               const value = Object.hasOwn(row, key) ? asString(row[key]) : ''
               // Preserve the displayed value as the accessible name. Row details are supplemental.
               const preview = value.slice(0, 185)
-              return `<td><button data-row="${index + start}" aria-description="Row ${index + start + 1}, ${safe(key)}"${preview.trim() ? '' : ' aria-label="Empty cell"'}>${safe(preview)}</button></td>`
+              return `<td><button data-row="${index + start}" aria-description="Linha ${index + start + 1}, ${safe(key)}"${preview.trim() ? '' : ' aria-label="Célula vazia"'}>${safe(preview)}</button></td>`
             })
             .join('')}</tr>`,
       )
@@ -55,10 +57,10 @@ export function tables({ send, notify, protect, ask }, tab) {
     const controls =
       data.rows.length > pageSize
         ? `<div class="panel-head table-nav">
-      <button class="soft" data-page="-1" ${page === 0 ? 'disabled' : ''}>Previous</button><div class="hint">Rows ${start + 1} to ${start + rows.length} of ${data.rows.length}</div>
-      <button class="soft" data-page="1" ${start + rows.length === data.rows.length ? 'disabled' : ''}>Next</button></div>`
+      <button class="soft" data-page="-1" ${page === 0 ? 'disabled' : ''}>Anterior</button><div class="hint">Linhas ${start + 1} a ${start + rows.length} de ${data.rows.length}</div>
+      <button class="soft" data-page="1" ${start + rows.length === data.rows.length ? 'disabled' : ''}>Próxima</button></div>`
         : ''
-    return `<div class="table-wrap"><table aria-label="Research results"><thead><tr>${columns}</tr></thead><tbody>${cells}</tbody></table></div>${controls}`
+    return `<div class="table-wrap"><table aria-label="Resultados da pesquisa"><thead><tr>${columns}</tr></thead><tbody>${cells}</tbody></table></div>${controls}`
   }
   function render() {
     const data = current()
@@ -75,15 +77,15 @@ export function tables({ send, notify, protect, ask }, tab) {
     const buttons = Object.entries(formats)
       .map(
         ([format, name]) =>
-          `<button type="button" class="soft" data-format="${format}" title="Save ${name} in Downloads">${icon('download-simple')} ${name}</button>`,
+          `<button type="button" class="soft" data-format="${format}" title="Salvar ${name} em Downloads">${icon('download-simple')} ${name}</button>`,
       )
       .join('')
     const pages = Number(data.pages) || 0
     panel.innerHTML = `<div class="results-head">
-      <div class="result-choice">${select('table-choice', choices, 'Recent results')}
-      <button type="button" class="icon-button" data-clear-tables aria-label="Clear recent tables" title="Clear recent tables">${icon('trash')}</button></div>
+      <div class="result-choice">${select('table-choice', choices, 'Resultados recentes')}
+      <button type="button" class="icon-button" data-clear-tables aria-label="Limpar tabelas recentes" title="Limpar tabelas recentes">${icon('trash')}</button></div>
       <div class="button-row">${buttons}</div>
-      </div><p class="hint table-meta">${pages} ${pages === 1 ? 'page' : 'pages'} · ${safe(data.mode)} · Last five tables kept until quit</p>
+      </div><p class="hint table-meta">${pages} ${pages === 1 ? 'página' : 'páginas'} · ${safe(modeName(data.mode))} · As últimas cinco tabelas ficam até você sair</p>
       ${grid(data)}`
     $('#table-choice').value = data.id
     $('#table-choice').onchange = (e) => choose(e.target.value)
@@ -97,7 +99,7 @@ export function tables({ send, notify, protect, ask }, tab) {
     const dlg = $('#dialog')
     if (dlg.open) return
     dlg.onclose = () => dlg.replaceChildren()
-    dlg.innerHTML = `<form method="dialog"><div class="panel-head"><h2>Source details</h2><button class="soft">Close</button></div><dl>${Object.entries(
+    dlg.innerHTML = `<form method="dialog"><div class="panel-head"><h2>Detalhes da fonte</h2><button class="soft">Fechar</button></div><dl>${Object.entries(
       item,
     )
       .map(([key, value]) => `<dt>${safe(key)}</dt><dd>${safe(asString(value))}</dd>`)
@@ -111,15 +113,15 @@ export function tables({ send, notify, protect, ask }, tab) {
     if (b.dataset.format) {
       protect(b, async () => {
         await send('export', { format: b.dataset.format, id: data.id })
-        notify(`Table #${data.serial} saved to Downloads`)
+        notify(`Tabela #${data.serial} salva em Downloads`)
       })
     } else if (b.hasAttribute('data-clear-tables')) {
       protect(b, async () => {
         if (
           !(await ask(
-            'Clear recent tables?',
-            'This clears the session previews. Files you saved in Downloads stay there.',
-            'Clear',
+            'Limpar tabelas recentes?',
+            'Isso limpa as prévias da sessão. Os arquivos salvos em Downloads continuam lá.',
+            'Limpar',
           ))
         )
           return
@@ -166,7 +168,7 @@ export function tables({ send, notify, protect, ask }, tab) {
             choice.value = selected
           }
         } else choose(recent[0]?.id)
-        if (data.origin === 'mcp') notify('Client results available in Research')
+        if (data.origin === 'mcp') notify('Resultados do cliente disponíveis em Pesquisa')
         return
       }
       choose(data.id)

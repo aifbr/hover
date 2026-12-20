@@ -21,7 +21,7 @@ fi
 signer="$(python3 scripts/macos-signing.py select)"
 ensure_closed() {
   if /bin/ps -ax -o comm= | grep -Fx "$root/release/Atelie.app/Contents/MacOS/reflexdesk" >/dev/null; then
-    echo "Quit this copy of AteliÃª before replacing it. Its files are unchanged." >&2
+    echo "Quit this copy of Ateliê before replacing it. Its files are unchanged." >&2
     exit 1
   fi
 }

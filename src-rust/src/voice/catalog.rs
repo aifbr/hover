@@ -30,8 +30,8 @@ pub(crate) fn locale(s: &str) -> bool {
 fn page(data: &Value, all: &mut BTreeMap<String, Value>) -> Result<Option<String>> {
     let rows = data["voices"]
         .as_array()
-        .context("Google voice list unavailable")?;
-    ensure!(rows.len() <= 1000, "Voice page too large");
+        .context("Lista de vozes do Google indisponível")?;
+    ensure!(rows.len() <= 1000, "Página de vozes grande demais");
     let before = all.len();
     for row in rows {
         if row["type"] != "prebuilt" {
@@ -62,7 +62,7 @@ fn page(data: &Value, all: &mut BTreeMap<String, Value>) -> Result<Option<String
     let token = data["next_page_token"].as_str().unwrap_or("");
     ensure!(
         token.len() <= 4096 && (token.is_empty() || all.len() > before),
-        "Invalid voice listing"
+        "Lista de vozes inválida"
     );
     Ok((!token.is_empty()).then(|| token.to_string()))
 }
@@ -87,7 +87,7 @@ impl Voice {
             let data = request(req, "Google voices").await?;
             cursor = page(&data, &mut all)?;
             if cursor.is_none() {
-                ensure!(!all.is_empty(), "No preset voices available");
+                ensure!(!all.is_empty(), "Nenhuma voz predefinida disponível");
                 self.library.lock().unwrap().choices = all
                     .values()
                     .map(|v| {
@@ -100,7 +100,7 @@ impl Voice {
                 return Ok(json!({"voices":all.into_values().collect::<Vec<_>>() }));
             }
         }
-        anyhow::bail!("Too many voice pages")
+        anyhow::bail!("Páginas de vozes demais")
     }
 }
 #[cfg(test)]
@@ -151,7 +151,7 @@ impl Library {
         ensure!(
             self.choices
                 .contains(&(preset.to_owned(), region.to_owned())),
-            "Choose a preset from the voice library"
+            "Escolha uma voz predefinida da biblioteca"
         );
         self.stop(None);
         let cancel = CancellationToken::new();
@@ -175,17 +175,17 @@ impl Voice {
         rt.preferences().require_network()?;
         ensure!(
             matches!(which, Speech::Gemini | Speech::Gemini4),
-            "This service has no voice previews"
+            "Este serviço não tem prévias de voz"
         );
         let cancel = {
             let call = self.call.lock().unwrap();
-            ensure!(call.is_none(), "End your call before previewing a voice");
+            ensure!(call.is_none(), "Encerre a chamada antes de ouvir a prévia de uma voz");
             self.library.lock().unwrap().begin(id, preset, region)?
         };
         let keys = rt.secrets();
         let result = tokio::select! {biased;
-            _=cancel.cancelled()=>Err(anyhow::anyhow!("Voice preview stopped")),
-            sample=tokio::time::timeout(Duration::from_secs(12),rt.interruptible(preview(&keys,which,preset,region)))=>sample.unwrap_or_else(|_|Err(anyhow::anyhow!("Voice preview timed out")))
+            _=cancel.cancelled()=>Err(anyhow::anyhow!("Prévia de voz interrompida")),
+            sample=tokio::time::timeout(Duration::from_secs(12),rt.interruptible(preview(&keys,which,preset,region)))=>sample.unwrap_or_else(|_|Err(anyhow::anyhow!("A prévia de voz excedeu o tempo limite")))
         };
         self.cancel_audition(id);
         result
@@ -216,12 +216,12 @@ async fn preview(keys: &Keys, which: Speech, preset: &str, region: &str) -> Resu
         }
         ensure!(
             message.len() <= 1024 * 1024,
-            "Voice preview packet too large"
+            "Pacote da prévia de voz grande demais"
         );
         let data: Value = serde_json::from_slice(&message.into_data())?;
         ensure!(
             data.get("error").is_none() && data.get("toolCall").is_none(),
-            "Preview unavailable"
+            "Prévia indisponível"
         );
         let sc = &data["serverContent"];
         for part in sc["modelTurn"]["parts"].as_array().into_iter().flatten() {
@@ -232,12 +232,12 @@ async fn preview(keys: &Keys, which: Speech, preset: &str, region: &str) -> Resu
                 part["inlineData"]["mimeType"]
                     .as_str()
                     .is_some_and(|t| t.starts_with("audio/pcm")),
-                "Unexpected media type"
+                "Tipo de mídia inesperado"
             );
             let next = STANDARD.decode(bytes)?;
             ensure!(
                 next.len().is_multiple_of(2) && pcm.len() + next.len() <= 8 * 48000,
-                "Invalid preview duration"
+                "Duração da prévia inválida"
             );
             pcm.extend(next);
         }
@@ -246,7 +246,7 @@ async fn preview(keys: &Keys, which: Speech, preset: &str, region: &str) -> Resu
         }
     }
     let _ = tokio::time::timeout(Duration::from_millis(250), ws.close(None)).await;
-    ensure!(!pcm.is_empty(), "No audio returned for this voice");
+    ensure!(!pcm.is_empty(), "Nenhum áudio retornado para esta voz");
     Ok(json!({"pcm":STANDARD.encode(pcm)}))
 }
 

@@ -256,16 +256,16 @@ pub trait DesktopDriver: Send + Sync + 'static {
     fn permissions_page(&self, kind: &str) -> Result<()>;
     fn observe(&self, pixels: bool) -> Result<Frame>;
     fn displays(&self, _list_windows: bool) -> Result<Vec<Display>> {
-        anyhow::bail!("Display targeting is available on macOS")
+        anyhow::bail!("A escolha de tela está disponível no macOS")
     }
     fn observe_display(&self, _display: u32, _pixels: bool) -> Result<Frame> {
-        anyhow::bail!("Display targeting is available on macOS")
+        anyhow::bail!("A escolha de tela está disponível no macOS")
     }
     fn place_launch(&self, _display: u32, _info: &LaunchInfo) -> Result<()> {
-        anyhow::bail!("Window placement is available on macOS")
+        anyhow::bail!("O posicionamento de janelas está disponível no macOS")
     }
     fn open_url_window(&self, _url: &str, _browser: &str) -> Result<()> {
-        anyhow::bail!("Opening a browser window on a specific display is unavailable")
+        anyhow::bail!("Abrir uma janela do navegador em uma tela específica não está disponível")
     }
     fn monitor(&self, lock: Arc<Interlock>) -> Result<()>;
     fn dispatch(
@@ -279,10 +279,10 @@ pub trait DesktopDriver: Send + Sync + 'static {
         Ok(())
     }
     fn open_url(&self, _url: &str) -> Result<()> {
-        anyhow::bail!("Opening URLs is unavailable on this driver")
+        anyhow::bail!("Abrir URLs não está disponível neste driver")
     }
     fn open_url_in(&self, url: &str, browser: Option<&str>) -> Result<()> {
-        ensure!(browser.is_none(), "The chosen browser is unavailable");
+        ensure!(browser.is_none(), "O navegador escolhido está indisponível");
         self.open_url(url)
     }
     fn browser_page(&self, _read_links: bool) -> Result<Option<BrowserPage>> {
@@ -297,12 +297,12 @@ pub trait DesktopDriver: Send + Sync + 'static {
             .filter(|page| page.window.pid == window.pid && page.window.id == window.id)
             .ok_or_else(|| {
                 anyhow::anyhow!(
-                    "Bring the browser window where AteliÃª opened those tabs to the front."
+                    "Traga para a frente a janela do navegador onde o Ateliê abriu essas abas."
                 )
             })?;
         ensure!(
             page.has_tab_ids(),
-            "AteliÃª couldn’t verify the browser tab identities"
+            "Ateliê couldn’t verify the browser tab identities"
         );
         Ok(page.tab_ids)
     }
@@ -314,7 +314,7 @@ pub trait DesktopDriver: Send + Sync + 'static {
         _lock: &Interlock,
         _ticket: u64,
     ) -> Result<()> {
-        anyhow::bail!("Opening a verified browser tab is unavailable")
+        anyhow::bail!("Abrir uma aba verificada do navegador não está disponível")
     }
     fn close_browser_tab(
         &self,
@@ -323,7 +323,7 @@ pub trait DesktopDriver: Send + Sync + 'static {
         _lock: &Interlock,
         _ticket: u64,
     ) -> Result<()> {
-        anyhow::bail!("Closing an identified browser tab is unavailable")
+        anyhow::bail!("Fechar uma aba identificada do navegador não está disponível")
     }
     fn open_browser_window(
         &self,
@@ -333,7 +333,7 @@ pub trait DesktopDriver: Send + Sync + 'static {
         _lock: &Interlock,
         _ticket: u64,
     ) -> Result<()> {
-        anyhow::bail!("Opening a separate browser window is unavailable")
+        anyhow::bail!("Abrir uma janela separada do navegador não está disponível")
     }
     /// Read-only browser research. No synthetic input to a background window.
     fn post_info(&self, pid: u32) -> Result<LaunchInfo> {
@@ -342,7 +342,7 @@ pub trait DesktopDriver: Send + Sync + 'static {
     /// A selected post may have a URL before its accessibility tree is ready.
     fn post_frame(&self, pid: u32, _url: &str) -> Result<Option<Frame>> {
         let frame = self.observe(false)?;
-        ensure!(frame.window.pid == pid, "Browser changed");
+        ensure!(frame.window.pid == pid, "O navegador mudou");
         Ok(Some(frame))
     }
     fn open_post(&self, url: &str, browser: Option<&str>) -> Result<()> {
@@ -355,23 +355,23 @@ pub trait DesktopDriver: Send + Sync + 'static {
         self.launch_info(None)
     }
     fn open_app(&self, _app: &str) -> Result<()> {
-        anyhow::bail!("Opening applications is unavailable on this driver")
+        anyhow::bail!("Abrir aplicativos não está disponível neste driver")
     }
     fn system_command(&self, _cmd: &str) -> Result<Option<String>> {
         Ok(None)
     }
     fn window_action(&self, _action: &str, _display: Option<u32>) -> Result<String> {
-        anyhow::bail!("Window management is available on macOS")
+        anyhow::bail!("O gerenciamento de janelas está disponível no macOS")
     }
     fn hide_app(&self, _app: &str) -> Result<bool> {
         Ok(false)
     }
 }
 pub fn validate(f: &Frame, action: &Action, lock: &Interlock, ticket: u64) -> Result<()> {
-    ensure!(lock.live(ticket), "Stopped or paused");
+    ensure!(lock.live(ticket), "Interrompido ou pausado");
     ensure!(
         !f.restricted && !action.target.protected,
-        "Protected surface"
+        "Superfície protegida"
     );
     if matches!(
         action.gesture,
@@ -381,12 +381,12 @@ pub fn validate(f: &Frame, action: &Action, lock: &Interlock, ticket: u64) -> Re
     }
     ensure!(
         f.window.bounds.contains(action.target.rect.center()),
-        "Control outside the active window"
+        "Controle fora da janela ativa"
     );
     if let Gesture::Drag { to } = action.gesture {
         ensure!(
             f.window.bounds.contains(to.center()),
-            "Drop outside the active window"
+            "Soltura fora da janela ativa"
         );
     }
     Ok(())

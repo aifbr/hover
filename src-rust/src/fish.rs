@@ -45,16 +45,20 @@ pub(crate) fn voice_request(text: &str) -> Option<&str> {
         regex::Regex::new(concat!(
             r"(?i)^(?:(?:okay|please|(?:can|could|would) you)[, ]+)*(?:",
             r"(?:switch|change|set) (?:your |the )?(?:fish(?: audio)?(?:['’]s)? )?(?:speaking |output )?voices?(?: (?:back )?to (.{1,140}?))?|",
-            r"(?:switch(?: back)? to|use|go back to) (my (?:cloned? voice|clone|own voice|voice)|(?:the|your) cloned? voice|(?:the|my) voice (?:that )?i(?:'ve| have)? cloned|(?:the |your )?(?:account default|default voice|original voice)))",
-            r"(?: as (?:your|the) default(?: voice)?)?(?: locally| in Hover| in AteliÃª| no AteliÃª| through Fish Audio)?[.!?]*$"
+            r"(?:switch(?: back)? to|use|go back to) (my (?:cloned? voice|clone|own voice|voice)|(?:the|your) cloned? voice|(?:the|my) voice (?:that )?i(?:'ve| have)? cloned|(?:the |your )?(?:account default|default voice|original voice))|",
+            r"(?:(?:ok|por favor|(?:você )?(?:pode|poderia))[, ]+)*(?:troque|trocar|troca|mude|mudar|muda|altere|alterar) (?:a |sua )?voz(?: do fish(?: audio)?)?(?: (?:de volta )?para (?:a )?(.{1,140}?))?|",
+            r"(?:(?:ok|por favor|(?:você )?(?:pode|poderia))[, ]+)*(?:volte para|volta para|voltar para|use|usar|usa) ((?:a )?minha (?:própria )?voz(?: clonada)?|meu clone|(?:a|sua) voz clonada|a voz que eu clonei|(?:a )?voz padrão(?: da conta)?|o padrão da conta|(?:a )?voz original))",
+            r"(?: as (?:your|the) default(?: voice)?| como (?:a )?(?:voz )?padrão)?(?: locally| in Hover| in Ateliê| no Ateliê| localmente| pelo Fish Audio| through Fish Audio)?[.!?]*$"
         ))
         .unwrap()
     });
     let matched = REQUEST.captures(text.trim())?;
     Some(
         matched
-            .get(1)
-            .or_else(|| matched.get(2))
+            .iter()
+            .skip(1)
+            .flatten()
+            .next()
             .map_or("", |m| m.as_str()),
     )
 }
@@ -68,7 +72,18 @@ pub(crate) fn default_voice_request(query: &str) -> bool {
         .unwrap_or(&lower);
     matches!(
         lower,
-        "account default" | "default" | "default voice" | "original voice"
+        "account default"
+            | "default"
+            | "default voice"
+            | "original voice"
+            | "padrão"
+            | "o padrão da conta"
+            | "voz padrão"
+            | "a voz padrão"
+            | "voz padrão da conta"
+            | "a voz padrão da conta"
+            | "voz original"
+            | "a voz original"
     )
 }
 
@@ -83,7 +98,7 @@ pub(crate) fn select_voice(catalog: &Value, query: &str) -> Result<String> {
     }
     let owned = catalog["mine"]
         .as_array()
-        .context("Your Fish voices are unavailable")?;
+        .context("Suas vozes do Fish estão indisponíveis")?;
     let normalized = |text: &str| {
         text.split(|character: char| !character.is_alphanumeric())
             .filter(|word| !word.is_empty())
@@ -103,14 +118,24 @@ pub(crate) fn select_voice(catalog: &Value, query: &str) -> Result<String> {
             | "the cloned voice"
             | "your clone voice"
             | "your cloned voice"
+            | "minha voz"
+            | "a minha voz"
+            | "minha própria voz"
+            | "a minha própria voz"
+            | "minha voz clonada"
+            | "a minha voz clonada"
+            | "meu clone"
+            | "a voz clonada"
+            | "sua voz clonada"
+            | "a voz que eu clonei"
     ) {
         ensure!(
             catalog["owned_available"] == true && owned.len() == 1,
-            "Say the name of the Fish voice you want to use"
+            "Diga o nome da voz do Fish que você quer usar"
         );
         return Ok(owned[0]["id"]
             .as_str()
-            .context("Clone ID unavailable")?
+            .context("ID do clone indisponível")?
             .to_owned());
     }
     let mut matches = owned
@@ -124,10 +149,10 @@ pub(crate) fn select_voice(catalog: &Value, query: &str) -> Result<String> {
         .filter_map(|voice| voice["id"].as_str());
     let id = matches
         .next()
-        .context("Choose a Fish voice by its exact name or voice ID")?;
+        .context("Escolha uma voz do Fish pelo nome exato ou pelo ID da voz")?;
     ensure!(
         matches.all(|other| other == id),
-        "More than one Fish voice has that name. Choose a voice in the menu."
+        "Mais de uma voz do Fish tem esse nome. Escolha uma voz no menu."
     );
     Ok(id.to_owned())
 }
@@ -147,6 +172,14 @@ fn a_spoken_clone_request_requires_one_owned_voice() {
         voice_request("Can you change your voice to Calm, Reflective Voice?"),
         Some("Calm, Reflective Voice")
     );
+    assert_eq!(voice_request("Troque a voz para Calm Voice."), Some("Calm Voice"));
+    assert_eq!(
+        voice_request("Por favor, use minha voz clonada."),
+        Some("minha voz clonada")
+    );
+    assert_eq!(voice_request("Volte para a voz padrão."), Some("a voz padrão"));
+    assert_eq!(voice_request("Troque a voz."), Some(""));
+    assert_eq!(voice_request("Use o Chrome."), None);
     assert_eq!(voice_request("Switch to Chrome."), None);
     assert_eq!(voice_request("How do I switch to my cloned voice?"), None);
     assert_eq!(voice_request("Switch voices."), Some(""));
@@ -174,6 +207,11 @@ fn a_spoken_clone_request_requires_one_owned_voice() {
         "a".repeat(32)
     );
     assert_eq!(
+        select_voice(&catalog, "minha voz clonada").unwrap(),
+        "a".repeat(32)
+    );
+    assert_eq!(select_voice(&catalog, "a voz padrão").unwrap(), "");
+    assert_eq!(
         select_voice(&catalog, "calm, voice").unwrap(),
         "a".repeat(32)
     );
@@ -196,7 +234,7 @@ fn a_spoken_clone_request_requires_one_owned_voice() {
 fn voice_choices(data: &Value) -> Result<Vec<Value>> {
     let items = data["items"]
         .as_array()
-        .context("Fish voice list unavailable")?;
+        .context("Lista de vozes do Fish indisponível")?;
     let mut seen = std::collections::HashSet::new();
     Ok(items
         .iter()
@@ -315,7 +353,7 @@ impl Fish<'_> {
         self.call(Method::GET, "agents", None).await
     }
     pub async fn verify(&self, id: &str) -> Result<Value> {
-        ensure!(valid_id(id), "Set up a private agent first");
+        ensure!(valid_id(id), "Configure um agente privado primeiro");
         let info = format!("agents/{id}");
         let config = format!("agents/{id}/config");
         let (meta, conf, library) = tokio::try_join!(
@@ -338,7 +376,7 @@ impl Fish<'_> {
         let agents = self.list().await?;
         for agent in agents["agents"]
             .as_array()
-            .context("Agent list unavailable")?
+            .context("Lista de agentes indisponível")?
         {
             if agent["description"] != DESCRIPTION
                 || agent["name"] != NAME
@@ -347,7 +385,7 @@ impl Fish<'_> {
             {
                 continue;
             }
-            let id = agent["agent_id"].as_str().context("Missing agent id")?;
+            let id = agent["agent_id"].as_str().context("ID do agente ausente")?;
             let v = self.verify(id).await?;
             if (voice.is_empty() || v["voice"] == voice) && valid_config(&v) {
                 return Ok(Some(id.to_owned()));
@@ -363,7 +401,7 @@ impl Fish<'_> {
         } else {
             "clara"
         };
-        ensure!(valid_id(voice), "Choose a valid Fish Agent voice");
+        ensure!(valid_id(voice), "Escolha uma voz válida do Fish Agent");
         if p.agent_id.is_empty() && p.fish_voice.is_empty() && self.keys.voice.is_empty() {
             if let Some(id) = self.existing("").await? {
                 return Ok(id);
@@ -372,13 +410,13 @@ impl Fish<'_> {
         let agents = self.list().await?;
         for agent in agents["agents"]
             .as_array()
-            .context("Agent list unavailable")?
+            .context("Lista de agentes indisponível")?
         {
             if agent["description"] == DESCRIPTION
                 && agent["name"] == NAME
                 && agent["public_enabled"] == false
             {
-                let id = agent["agent_id"].as_str().context("Missing agent id")?;
+                let id = agent["agent_id"].as_str().context("ID do agente ausente")?;
                 let checks = self.verify(id).await?;
                 if checks["voice"] == voice
                     && checks["duplex"] == true
@@ -412,7 +450,7 @@ impl Fish<'_> {
             ids.push(
                 value["tool_id"]
                     .as_str()
-                    .context("Missing client tool id")?
+                    .context("ID da ferramenta do cliente ausente")?
                     .into(),
             );
         }
@@ -421,12 +459,12 @@ impl Fish<'_> {
             .await?;
         ensure!(
             agent["public_enabled"] == false,
-            "Agent is not private. Setup halted."
+            "O agente não é privado. Configuração interrompida."
         );
         let id = agent["agent_id"]
             .as_str()
             .filter(|v| valid_id(v))
-            .context("Invalid agent id")?;
+            .context("ID do agente inválido")?;
         let check = self.verify(id).await?;
         if check["private"] != true
             || check["duplex"] != true
@@ -434,12 +472,12 @@ impl Fish<'_> {
             || check["clients"] != true
             || check["recording"] != false
         {
-            bail!("Check the private agent configuration before starting a call")
+            bail!("Verifique a configuração do agente privado antes de iniciar uma chamada")
         }
         self.call(Method::POST, &format!("agents/{id}/publish"), None)
             .await?;
         let readback = self.verify(id).await?;
-        ensure!(valid_config(&readback), "Private version still pending");
+        ensure!(valid_config(&readback), "A versão privada ainda está pendente");
         cache_verified_agent(id, self.keys.need("fish").unwrap_or_default());
         Ok(id.into())
     }
@@ -448,12 +486,12 @@ impl Fish<'_> {
     }
 
     pub(crate) async fn session_with_voice(&self, id: &str, voice: &str) -> Result<Value> {
-        ensure!(valid_id(id), "Set up a private agent in Connections");
+        ensure!(valid_id(id), "Configure um agente privado em Conexões");
         let key = self.keys.need("fish")?;
         if !is_verified_agent_cached(id, key) {
             ensure!(
                 valid_config(&self.verify(id).await?),
-                "Use a private live agent with six client tools and recording disabled"
+                "Use um agente ao vivo privado com seis ferramentas do cliente e gravação desativada"
             );
             cache_verified_agent(id, key);
         }
@@ -471,7 +509,7 @@ impl Fish<'_> {
         let endpoint = reqwest::Url::parse(
             result["livekit_url"]
                 .as_str()
-                .context("Missing secure voice transport")?,
+                .context("Transporte de voz seguro ausente")?,
         )?;
         ensure!(
             endpoint.scheme() == "wss"
@@ -480,7 +518,7 @@ impl Fish<'_> {
                 && endpoint
                     .domain()
                     .is_some_and(|d| d.ends_with(".livekit.cloud") || d.ends_with(".fish.audio")),
-            "Unrecognized voice transport"
+            "Transporte de voz não reconhecido"
         );
         Ok(result)
     }

@@ -45,9 +45,9 @@ impl Capture {
     fn input(&mut self, kind: &str, value: &str) -> Result<()> {
         match kind {
             "duplex_audio" => {
-                ensure!(value.len() == 856, "Expected one audio frame");
-                let bytes = STANDARD.decode(value).context("Invalid audio frame")?;
-                ensure!(bytes.len() == FRAME, "Invalid audio length");
+                ensure!(value.len() == 856, "Esperava um quadro de áudio");
+                let bytes = STANDARD.decode(value).context("Quadro de áudio inválido")?;
+                ensure!(bytes.len() == FRAME, "Tamanho de áudio inválido");
                 if !self.muted {
                     if self.queued.len() >= 10 {
                         self.queued.pop_front();
@@ -56,12 +56,12 @@ impl Capture {
                 }
             }
             "duplex_mute" => {
-                ensure!(matches!(value, "1" | "0"), "Invalid microphone state");
+                ensure!(matches!(value, "1" | "0"), "Estado do microfone inválido");
                 self.queued.clear();
                 self.muted = value == "1";
             }
             "duplex_heartbeat" if value.is_empty() && self.muted => {}
-            _ => bail!("Invalid audio operation"),
+            _ => bail!("Operação de áudio inválida"),
         }
         self.last = Instant::now();
         Ok(())
@@ -70,7 +70,7 @@ impl Capture {
         // Loss of the webview must end the paid connection, even on mute.
         ensure!(
             self.last.elapsed() < Duration::from_secs(4),
-            "Audio source disconnected"
+            "A fonte de áudio desconectou"
         );
         let mut pcm = [0u8; FRAME * 5];
         for out in pcm.as_chunks_mut::<FRAME>().0 {
@@ -100,23 +100,23 @@ impl Pipe {
         )
     }
     fn reply(&self, data: &str) -> Result<()> {
-        ensure!(data.len() <= 262144, "Tool response too large");
+        ensure!(data.len() <= 262144, "Resposta da ferramenta grande demais");
         let response: Value = serde_json::from_str(data)?;
         let id = response["call_id"]
             .as_str()
-            .context("Missing tool reference")?;
+            .context("Referência da ferramenta ausente")?;
         let mut pending = self.waiting.lock().unwrap();
-        let name = pending.get(id).context("Tool request expired")?;
+        let name = pending.get(id).context("O pedido da ferramenta expirou")?;
         ensure!(
             response["event_type"] == "function_result"
                 && response["name"] == name.as_str()
                 && response["is_error"].is_boolean(),
-            "Unexpected tool reply"
+            "Resposta inesperada da ferramenta"
         );
         let reply = json!({"event_type":"function_result","call_id":id,"name":name,"is_error":response["is_error"],"result":response["result"]});
         self.results
             .try_send(reply)
-            .context("Too many pending tool replies")?;
+            .context("Respostas de ferramenta pendentes demais")?;
         pending.remove(id);
         Ok(())
     }
@@ -131,16 +131,16 @@ impl Pipe {
                 let data = frame["data"]
                     .as_str()
                     .filter(|s| !s.is_empty() && s.len() <= 131072)
-                    .context("Invalid audio data")?;
+                    .context("Dados de áudio inválidos")?;
                 let bytes = data.as_bytes();
                 let valid_len = bytes.len() % 4 == 0
                     && bytes
                         .iter()
                         .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='));
-                ensure!(valid_len, "Invalid audio data");
+                ensure!(valid_len, "Dados de áudio inválidos");
                 let pad = bytes.iter().rev().take(2).filter(|&&b| b == b'=').count();
                 let decoded_len = (bytes.len() / 4) * 3 - pad;
-                ensure!(decoded_len.is_multiple_of(2), "Invalid output audio length");
+                ensure!(decoded_len.is_multiple_of(2), "Tamanho do áudio de saída inválido");
                 json!({"event_type":kind,"data":data})
             }
             "output.audio.start" | "output.audio.stop" => json!({"event_type":kind}),
@@ -151,11 +151,11 @@ impl Pipe {
                 let key = frame["call_id"]
                     .as_str()
                     .filter(|s| !s.is_empty() && s.len() <= 160)
-                    .context("Invalid tool id")?;
+                    .context("ID de ferramenta inválido")?;
                 let name = frame["name"]
                     .as_str()
                     .filter(|s| TOOLS.iter().any(|(entry, _, _)| entry == s))
-                    .context("Unexpected tool")?;
+                    .context("Ferramenta inesperada")?;
                 let mut pending = self.waiting.lock().unwrap();
                 if pending.contains_key(key) {
                     return Ok(None);
@@ -163,7 +163,7 @@ impl Pipe {
                 if name == super::super::STOP {
                     pending.clear()
                 }
-                ensure!(pending.len() < 32, "Too many pending voice tools");
+                ensure!(pending.len() < 32, "Ferramentas de voz pendentes demais");
                 pending.insert(key.to_string(), name.to_string());
                 json!({"event_type":kind,"call_id":key,"name":name,"arguments":frame["arguments"]})
             }
@@ -185,19 +185,19 @@ async fn read(ws: &mut Socket) -> Result<Option<Value>> {
         if let Message::Close(close) = message {
             ensure!(
                 close.is_some_and(|v| u16::from(v.code) == 1000),
-                "Audio session disconnected"
+                "A sessão de áudio desconectou"
             );
             return Ok(None);
         }
         if !message.is_text() && !message.is_binary() {
             continue;
         }
-        ensure!(message.len() <= 524288, "Large voice event");
+        ensure!(message.len() <= 524288, "Evento de voz grande demais");
         let frame: Value = serde_json::from_slice(&message.into_data())?;
-        ensure!(frame["event_type"] != "error", "Audio transport error");
+        ensure!(frame["event_type"] != "error", "Erro no transporte de áudio");
         return Ok(Some(frame));
     }
-    bail!("Audio stream closed")
+    bail!("O fluxo de áudio foi fechado")
 }
 async fn connect(rt: &Runtime, interaction: &Interaction) -> Result<Socket> {
     let mut req = URL.into_client_request()?;
@@ -214,7 +214,7 @@ async fn connect(rt: &Runtime, interaction: &Interaction) -> Result<Socket> {
             return Ok(ws);
         }
     }
-    bail!("Audio not connected")
+    bail!("Áudio não conectado")
 }
 async fn finish(ws: &mut Socket) -> bool {
     for (action, ms) in [("interaction.complete", 2400), ("interaction.cancel", 1600)] {
@@ -254,7 +254,7 @@ impl Link {
     async fn play(&mut self, ws: &mut Socket) -> Result<bool> {
         let mut tick = interval(PERIOD);
         tick.set_missed_tick_behavior(MissedTickBehavior::Skip);
-        let pipe = self.state.pipe.get().context("No audio connection")?;
+        let pipe = self.state.pipe.get().context("Sem conexão de áudio")?;
         let mut draining = None::<Instant>;
         loop {
             tokio::select! {
@@ -262,7 +262,7 @@ impl Link {
                     let packet=pipe.capture.lock().unwrap().packet()?;
                     send(ws,packet).await?;
                     if draining.is_some_and(|at|at.elapsed()>Duration::from_secs(6)){
-                        bail!("Audio handover did not complete")
+                        bail!("A transferência de áudio não terminou")
                     }
                 }
                 Some(result)=self.replies.recv(), if draining.is_none()=>{
@@ -270,7 +270,7 @@ impl Link {
                 }
                 item=read(ws)=>{
                     let Some(event)=item? else{
-                        ensure!(draining.is_some(),"Unexpected audio disconnect");
+                        ensure!(draining.is_some(),"Desconexão de áudio inesperada");
                         let next=timeout(Duration::from_secs(9),connect(&self.rt,&self.state)).await??;
                         *ws=next;
                         pipe.capture.lock().unwrap().queued.clear();
@@ -302,7 +302,7 @@ impl Link {
         if self.owner.close_id(&self.session) {
             self.rt
                 .event("voice_state", json!({"active":false,"id":self.session}));
-            self.rt.event("voice",json!({"type":"ended","id":self.session,"message":if ended{"Call ended"}else{"Gemini audio disconnected"}}));
+            self.rt.event("voice",json!({"type":"ended","id":self.session,"message":if ended{"Chamada encerrada"}else{"O áudio do Gemini desconectou"}}));
         }
         let acknowledged = ended || finish(&mut ws).await;
         self.rt.event(
@@ -318,12 +318,12 @@ impl Voice {
         let call = state
             .as_ref()
             .filter(|c| c.id == id && c.ready)
-            .context("No active audio call")?;
+            .context("Nenhuma chamada de áudio ativa")?;
         let pipe = call
             .rtc
             .as_ref()
             .and_then(|r| r.pipe.get())
-            .context("Wrong audio channel")?;
+            .context("Canal de áudio incorreto")?;
         if kind == "duplex_result" {
             return pipe.reply(value);
         }
@@ -336,33 +336,33 @@ impl Voice {
             let call = state
                 .as_ref()
                 .filter(|c| c.id == id && !c.ready)
-                .context("Voice session unavailable")?;
+                .context("Sessão de voz indisponível")?;
             (
-                call.rtc.clone().context("Not a duplex call")?,
+                call.rtc.clone().context("Não é uma chamada duplex")?,
                 call.life.clone(),
             )
         };
         let _exchange = interaction
             .exchange
             .try_lock()
-            .context("Voice is already connecting")?;
+            .context("A voz já está conectando")?;
         {
             let state = self.call.lock().unwrap();
             ensure!(
                 state.as_ref().is_some_and(|c| c.id == id && !c.ready)
                     && interaction.pipe.get().is_none(),
-                "Voice already connected"
+                "A voz já está conectada"
             );
         }
         let socket = tokio::select! {biased;
-            _=life.cancelled()=>bail!("Call was cancelled"),
-            result=timeout(Duration::from_secs(9),connect(&rt,&interaction))=>result.context("Gemini audio timed out")?.map_err(|_|anyhow::anyhow!("Gemini audio connection failed"))?
+            _=life.cancelled()=>bail!("A chamada foi cancelada"),
+            result=timeout(Duration::from_secs(9),connect(&rt,&interaction))=>result.context("O áudio do Gemini excedeu o tempo limite")?.map_err(|_|anyhow::anyhow!("Falha na conexão de áudio do Gemini"))?
         };
         let (pipe, replies) = Pipe::new();
         interaction
             .pipe
             .set(pipe)
-            .map_err(|_| anyhow::anyhow!("Audio already configured"))?;
+            .map_err(|_| anyhow::anyhow!("O áudio já está configurado"))?;
         {
             let mut state = self.call.lock().unwrap();
             if let Some(call) = state.as_mut().filter(|c| {
@@ -382,7 +382,7 @@ impl Voice {
             replies,
         };
         tokio::spawn(link.run(socket));
-        ensure!(self.current(id), "Call was cancelled");
+        ensure!(self.current(id), "A chamada foi cancelada");
         Ok(json!({"transport":"socket"}))
     }
 }

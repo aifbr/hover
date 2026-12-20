@@ -136,7 +136,7 @@ unsafe fn foreground() -> Result<WindowInfo> {
         }
         w = GetWindow(w, GW_HWNDNEXT)?;
     }
-    bail!("Choose an application window")
+    bail!("Escolha uma janela de aplicativo")
 }
 struct Apartment {
     owned: bool,
@@ -196,7 +196,7 @@ unsafe fn browser_document(win: &WindowInfo) -> Result<String> {
                 .to_string();
             ensure!(
                 GetForegroundWindow() == hwnd(win) && pid(hwnd(win)) == win.pid,
-                "Focus changed"
+                "O foco mudou"
             );
             if value.starts_with("https://") || value.starts_with("http://") {
                 return Ok(value);
@@ -346,13 +346,13 @@ unsafe fn picture(win: &WindowInfo) -> Result<(Vec<u8>, i32, i32)> {
                         cloaked(w),
                         click_through(w),
                     ),
-                    "Move covering windows away before screen capture"
+                    "Afaste as janelas que cobrem o alvo antes da captura de tela"
                 );
             }
         }
         w = GetWindow(w, GW_HWNDNEXT)?;
     }
-    ensure!(w == hwnd(win), "Target unavailable");
+    ensure!(w == hwnd(win), "Alvo indisponível");
     let mut device = None;
     let mut ctx = None;
     D3D11CreateDevice(
@@ -366,8 +366,8 @@ unsafe fn picture(win: &WindowInfo) -> Result<(Vec<u8>, i32, i32)> {
         None,
         Some(&mut ctx),
     )?;
-    let dev = device.context("No graphics device")?;
-    let ctx = ctx.context("No graphics context")?;
+    let dev = device.context("Nenhum dispositivo gráfico")?;
+    let ctx = ctx.context("Nenhum contexto gráfico")?;
     let adapter = dev.cast::<IDXGIDevice>()?.GetAdapter()?;
     let b = win.bounds;
     for index in 0..16 {
@@ -380,18 +380,18 @@ unsafe fn picture(win: &WindowInfo) -> Result<(Vec<u8>, i32, i32)> {
             continue;
         }
         let (left, top, width, height) =
-            capture_crop(b, screen).context("Keep the target window on one display")?;
+            capture_crop(b, screen).context("Mantenha a janela alvo em uma única tela")?;
         let duplication = output.cast::<IDXGIOutput1>()?.DuplicateOutput(&dev)?;
         let mut info = DXGI_OUTDUPL_FRAME_INFO::default();
         let mut res = None;
         duplication.AcquireNextFrame(480, &mut info, &mut res)?;
         let _lease = FrameLease(duplication);
-        let src: ID3D11Texture2D = res.context("No desktop frame")?.cast()?;
+        let src: ID3D11Texture2D = res.context("Nenhum quadro do desktop")?.cast()?;
         let mut td = D3D11_TEXTURE2D_DESC::default();
         src.GetDesc(&mut td);
         ensure!(
             td.Width == screen.w as u32 && td.Height == screen.h as u32,
-            "Unsupported display rotation"
+            "Rotação de tela não suportada"
         );
         td.Width = width as u32;
         td.Height = height as u32;
@@ -401,7 +401,7 @@ unsafe fn picture(win: &WindowInfo) -> Result<(Vec<u8>, i32, i32)> {
         td.MiscFlags = 0;
         let mut sm = None;
         dev.CreateTexture2D(&td, None, Some(&mut sm))?;
-        let dst = sm.context("Missing staging surface")?;
+        let dst = sm.context("Superfície de preparo ausente")?;
         let region = D3D11_BOX {
             left: left as u32,
             top: top as u32,
@@ -421,7 +421,7 @@ unsafe fn picture(win: &WindowInfo) -> Result<(Vec<u8>, i32, i32)> {
         ctx.Unmap(&dst, 0);
         return Ok((pixels, width, height));
     }
-    bail!("Display unavailable")
+    bail!("Tela indisponível")
 }
 fn ocr(f: &mut Frame, bytes: &[u8], w: i32, h: i32) -> Result<()> {
     let _com = unsafe { Apartment::open()? };
@@ -475,7 +475,7 @@ fn jpeg(bytes: &[u8], w: i32, h: i32) -> Result<String> {
             .flat_map(|b| [b[2], b[1], b[0]])
             .collect(),
     )
-    .context("Invalid texture")?;
+    .context("Textura inválida")?;
     let small = image::DynamicImage::ImageRgb8(rgb).thumbnail(1024, 1024);
     let mut buf = Vec::new();
     JpegEncoder::new_with_quality(&mut buf, 65).encode_image(&small)?;
@@ -535,7 +535,7 @@ unsafe fn listen() -> Result<()> {
 fn send(inputs: &[INPUT]) -> Result<()> {
     ensure!(
         unsafe { SendInput(inputs, size_of::<INPUT>() as i32) } == inputs.len() as u32,
-        "Input blocked by desktop privileges"
+        "Entrada bloqueada por privilégios do desktop"
     );
     Ok(())
 }
@@ -588,13 +588,13 @@ fn mouse(flags: MOUSE_EVENT_FLAGS, x: f64, y: f64, data: i32) -> INPUT {
 // Hand URLs to the Windows shell as one Unicode argument. Never put a
 // search query, application name or URL into a command interpreter.
 fn valid_http_url(url: &str) -> Result<()> {
-    let parsed = reqwest::Url::parse(url).context("Invalid URL")?;
+    let parsed = reqwest::Url::parse(url).context("URL inválida")?;
     ensure!(
         matches!(parsed.scheme(), "http" | "https")
             && !url.starts_with('-')
             && !url.contains('"')
             && !url.chars().any(|c| c.is_control() || c.is_whitespace()),
-        "Use an http or https URL"
+        "Use uma URL http ou https"
     );
     Ok(())
 }
@@ -602,14 +602,14 @@ fn launch(name: &str, arg: Option<&str>) -> Result<()> {
     use ::windows::{core::PCWSTR, Win32::UI::Shell::ShellExecuteW};
     ensure!(
         !name.contains('\0') && !name.chars().any(|c| c.is_control()),
-        "Invalid destination"
+        "Destino inválido"
     );
     let file: Vec<u16> = name.encode_utf16().chain([0]).collect();
     let params = match arg {
         Some(value) => {
             ensure!(
                 !value.contains('"') && !value.chars().any(|c| c.is_control()),
-                "Invalid destination argument"
+                "Argumento de destino inválido"
             );
             Some(
                 format!("\"{value}\"")
@@ -634,7 +634,7 @@ fn launch(name: &str, arg: Option<&str>) -> Result<()> {
     };
     ensure!(
         (result.0 as isize) > 32,
-        "Windows could not open that destination. Check the selected application."
+        "O Windows não conseguiu abrir esse destino. Verifique o aplicativo escolhido."
     );
     Ok(())
 }
@@ -646,7 +646,7 @@ fn executable(app: &str) -> Result<String> {
         "brave browser" | "brave" => "brave.exe".into(),
         "calculator" | "calc" => "calc.exe".into(),
         "file explorer" | "explorer" => "explorer.exe".into(),
-        "safari" => bail!("Safari is unavailable on Windows. Choose an installed browser."),
+        "safari" => bail!("O Safari não está disponível no Windows. Escolha um navegador instalado."),
         _ => {
             let stem = app.strip_suffix(".exe").unwrap_or(app);
             ensure!(
@@ -655,7 +655,7 @@ fn executable(app: &str) -> Result<String> {
                     && stem
                         .chars()
                         .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_')),
-                "Choose an installed application by name"
+                "Escolha um aplicativo instalado pelo nome"
             );
             format!("{stem}.exe")
         }
@@ -676,7 +676,7 @@ impl DesktopDriver for Native {
             "microphone" => "ms-settings:privacy-microphone",
             "capture" => "ms-settings:privacy-graphicscaptureprogrammatic",
             "monitor" | "accessibility" => "ms-settings:easeofaccess-keyboard",
-            _ => bail!("Unknown permission"),
+            _ => bail!("Permissão desconhecida"),
         };
         std::process::Command::new("explorer.exe")
             .arg(uri)
@@ -687,7 +687,7 @@ impl DesktopDriver for Native {
         static STARTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
         let _guard = STARTING.lock().unwrap();
         if let Some(existing) = LOCK.get() {
-            ensure!(Arc::ptr_eq(&lock, existing), "Monitor already attached");
+            ensure!(Arc::ptr_eq(&lock, existing), "Monitor já conectado");
             if self.permissions().monitor {
                 return Ok(());
             }
@@ -703,20 +703,20 @@ impl DesktopDriver for Native {
             }
             thread::sleep(Duration::from_millis(4))
         }
-        bail!("Keyboard and mouse hooks unavailable")
+        bail!("Hooks de teclado e mouse indisponíveis")
     }
     fn observe(&self, pixels: bool) -> Result<Frame> {
         let win = unsafe { foreground()? };
         ensure!(
             !private_window(&win),
-            "Incognito or private window excluded"
+            "Janela anônima ou privada excluída"
         );
         let mut f = unsafe { scan(&win) }.unwrap_or_else(|_| Frame {
             window: win.clone(),
             source: "Screen".into(),
             ..Default::default()
         });
-        ensure!(!private_frame(&f), "Incognito or private window excluded");
+        ensure!(!private_frame(&f), "Janela anônima ou privada excluída");
         let weak = needs_ocr(&f);
         if !f.restricted && (pixels || weak) {
             let start = Instant::now();
@@ -738,7 +738,7 @@ impl DesktopDriver for Native {
         }
         ensure!(
             same_window(&unsafe { foreground()? }, &win),
-            "Window changed during scan"
+            "A janela mudou durante a leitura"
         );
         grid(&mut f);
         annotate(&mut f);
@@ -746,11 +746,11 @@ impl DesktopDriver for Native {
         Ok(f)
     }
     fn focus(&self, w: &WindowInfo) -> Result<()> {
-        ensure!(same_window(&unsafe { foreground()? }, w), "Window changed");
+        ensure!(same_window(&unsafe { foreground()? }, w), "A janela mudou");
         if unsafe { GetForegroundWindow() } != hwnd(w) {
             ensure!(
                 unsafe { SetForegroundWindow(hwnd(w)) }.as_bool(),
-                "Return to the selected window"
+                "Volte para a janela selecionada"
             )
         }
         Ok(())
@@ -811,11 +811,11 @@ impl DesktopDriver for Native {
     fn dispatch(&self, w: &WindowInfo, a: &Action, l: &Interlock, t: u64) -> Result<()> {
         match &a.gesture {
             Gesture::OpenUrl { url } => {
-                ensure!(l.live(t), "Input stopped");
+                ensure!(l.live(t), "Entrada interrompida");
                 return self.open_url(url);
             }
             Gesture::OpenApp { app } => {
-                ensure!(l.live(t), "Input stopped");
+                ensure!(l.live(t), "Entrada interrompida");
                 return self.open_app(app);
             }
             _ => {}
@@ -825,7 +825,7 @@ impl DesktopDriver for Native {
                 l.live(t)
                     && RUNNING.load(Ordering::Acquire)
                     && unsafe { GetForegroundWindow() } == hwnd(w),
-                "Stopped, paused or focus changed"
+                "Interrompido, pausado ou o foco mudou"
             );
             Ok(())
         };
@@ -840,7 +840,7 @@ impl DesktopDriver for Native {
                     GA_ROOT,
                 )
             };
-            ensure!(target == hwnd(w), "Target covered");
+            ensure!(target == hwnd(w), "Alvo coberto");
             Ok(())
         };
         check()?;
@@ -881,7 +881,7 @@ impl DesktopDriver for Native {
                                 .contains(&focused.CurrentControlType()?)
                                 && !focused.CurrentIsPassword()?.as_bool()
                                 && rect(focused.CurrentBoundingRectangle()?).contains((x, y)),
-                            "Typing destination changed"
+                            "O destino da digitação mudou"
                         );
                         Ok(())
                     }
@@ -950,7 +950,7 @@ impl DesktopDriver for Native {
                     "down" => (VK_DOWN, false, false),
                     "left" => (VK_LEFT, false, false),
                     "right" => (VK_RIGHT, false, false),
-                    _ => bail!("Unknown shortcut"),
+                    _ => bail!("Atalho desconhecido"),
                 };
                 let mut keys = vec![];
                 if ctrl {

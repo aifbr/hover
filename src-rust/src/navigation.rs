@@ -51,25 +51,25 @@ impl Navigation {
     }
     pub(crate) fn activity(&self) -> String {
         if let Destination::App(app) = &self.destination {
-            return format!("Opening {app}");
+            return format!("Abrindo {app}");
         }
         if self.video.is_some() {
-            return "Searching YouTube".into();
+            return "Pesquisando no YouTube".into();
         }
         if self.label.starts_with("Amazon.") {
             return if self.label.contains(" search for ") {
-                "Searching Amazon"
+                "Pesquisando na Amazon"
             } else {
-                "Opening Amazon"
+                "Abrindo a Amazon"
             }
             .into();
         }
         if self.label.starts_with("Google search") {
-            return "Searching Google".into();
+            return "Pesquisando no Google".into();
         }
         self.browser
-            .map(|name| format!("Opening {name}"))
-            .unwrap_or_else(|| "Opening page".into())
+            .map(|name| format!("Abrindo {name}"))
+            .unwrap_or_else(|| "Abrindo página".into())
     }
     pub fn step(&self) -> Step {
         let mut s = Step::new(format!("Open {}", self.label));

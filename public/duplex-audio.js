@@ -32,7 +32,7 @@ export class DirectAudio {
   input(kind, value) {
     if (this.closed || !this.active) return
     this.peer.send('voice_input', { id: this.peer.id, kind, value }).catch(() => {
-      if (!this.closed) this.peer.fail('Gemini audio channel closed')
+      if (!this.closed) this.peer.fail('Canal de áudio do Gemini fechado')
     })
   }
   async start() {
@@ -42,7 +42,7 @@ export class DirectAudio {
       send('voice_stream', { id }),
     ])
     if (this.closed) return
-    if (info?.transport !== 'socket') throw Error('Voice connection unavailable')
+    if (info?.transport !== 'socket') throw Error('Conexão de voz indisponível')
     this.source = context.createMediaStreamSource(media)
     this.node = new AudioWorkletNode(context, 'desktop-input', { numberOfOutputs: 0 })
     this.node.port.onmessage = ({ data }) => {

@@ -248,7 +248,7 @@ test('Mute survives speaker and turn events in the unified voice controls', asyn
   c.receive({ type: 'mode', mode: 'speaking' })
   c.receive({ type: 'turn' })
   assert(!track.enabled && c.muted)
-  assert.deepEqual(states, ['Muted'])
+  assert.deepEqual(states, ['Mudo'])
   await c.toggleMute()
   assert(track.enabled)
   await c.end()
@@ -278,7 +278,7 @@ test('Duplex never starts a second transport while stopping or resuming a call',
     this.onicecandidate({ candidate: null })
   }
   peer.reconnecting = true
-  await assert.rejects(peer.attach(), /WebRTC unavailable/)
+  await assert.rejects(peer.attach(), /WebRTC indisponível/)
   assert.equal(pcs.length, 1)
   assert(pcs[0].closed && !mic.enabled)
   await peer.end()

@@ -53,7 +53,7 @@ impl Connections {
         let p = rt.preferences();
         ensure!(
             data["expected"] == signature(&p),
-            "Settings changed in another window. Refresh and review your changes."
+            "As configurações mudaram em outra janela. Atualize e revise suas alterações."
         );
         Ok(p)
     }
@@ -61,7 +61,7 @@ impl Connections {
         // Only the explicit mode control can change how actions are approved.
         ensure!(
             p.control_mode == rt.preferences().control_mode,
-            "Choose a control mode in the widget or Session"
+            "Escolha um modo de controle no widget ou em Sessão"
         );
         p.validate()?;
         let old = rt.secrets();
@@ -72,7 +72,7 @@ impl Connections {
         };
         ensure!(
             !old.redactor.secret(&serde_json::to_string(&p)?),
-            "Keep credentials out of preferences"
+            "Deixe as credenciais fora das preferências"
         );
         settings::save_prefs(&rt.dir, &p, &next)?;
         *rt.keys.write().unwrap() = next;
@@ -92,26 +92,26 @@ impl Connections {
     }
     fn draft(&self, rt: &Runtime, data: &Value) -> Result<Prefs> {
         let p: Prefs = if let Some(draft) = data.get("draft") {
-            serde_json::from_value(draft.clone()).context("Invalid connection settings")?
+            serde_json::from_value(draft.clone()).context("Configurações de conexão inválidas")?
         } else {
             rt.preferences()
         };
         p.validate()?;
         ensure!(
             !rt.secrets().redactor.secret(&serde_json::to_string(&p)?),
-            "Keep credentials out of preferences"
+            "Deixe as credenciais fora das preferências"
         );
         Ok(p)
     }
     pub async fn handle(&self, rt: &Runtime, op: &str, data: Value) -> Result<Value> {
-        let arg = |key: &str| data[key].as_str().context("Missing connection setting");
+        let arg = |key: &str| data[key].as_str().context("Configuração de conexão ausente");
         match op {
             "select_model" => {
                 // The floating picker can switch one named service. It never
                 // accepts a connection draft, endpoint, secret or access flag.
                 let _guard = rt.edit()?;
                 let mut p = self.revision(rt, &data)?;
-                ensure!(!p.local_only, "Device only keeps cloud services off");
+                ensure!(!p.local_only, "Só no dispositivo mantém os serviços na nuvem desligados");
                 match arg("field")? {
                     "vessel" => match arg("choice")? {
                         "codex" | "astra_fast" | "sol_ultrafast" => {
@@ -125,12 +125,12 @@ impl Connections {
                         _ => p.vessel = serde_json::from_value(data["choice"].clone())?,
                     },
                     "codex_model" => {
-                        ensure!(p.vessel == Vessel::Codex, "Choose Codex CLI first");
+                        ensure!(p.vessel == Vessel::Codex, "Escolha a Codex CLI primeiro");
                         p.codex_preset = settings::CodexPreset::Standard;
                         p.codex_model = arg("choice")?.trim().to_owned();
                     }
                     "voice" => p.voice = serde_json::from_value(data["choice"].clone())?,
-                    _ => bail!("Choose an execution model or voice service"),
+                    _ => bail!("Escolha um modelo de execução ou um serviço de voz"),
                 }
                 self.write(rt, p)?;
             }
@@ -144,7 +144,7 @@ impl Connections {
                 let _guard = rt.edit()?;
                 let p = self.revision(rt, &data)?;
                 let next = if op == "key" {
-                    ensure!(self.vault, "A credential store is required");
+                    ensure!(self.vault, "É necessário um armazenamento de credenciais");
                     Keys::save(arg("name")?, arg("value")?.trim(), &p)?
                 } else {
                     Keys::for_prefs(self.vault, &p)?
@@ -224,7 +224,7 @@ impl Connections {
                 let p = self.draft(rt, &data)?;
                 p.require_network()?;
                 let name = arg("name")?;
-                ensure!(name != "gws" || active.workspace, "Turn on Workspace first");
+                ensure!(name != "gws" || active.workspace, "Ative o Workspace primeiro");
                 self.login
                     .login(arg("id")?, Account::from_prefs(name, &p)?, &rt.secrets())
                     .await?;
@@ -266,7 +266,7 @@ impl Connections {
                         Vessel::Local | Vessel::Compatible | Vessel::Openai | Vessel::Anthropic => {
                             Target::new(&p, &k)?.models(&rt.http, &k).await?
                         }
-                        _ => bail!("This provider uses its own model list"),
+                        _ => bail!("Este provedor usa a própria lista de modelos"),
                     };
                     return Ok(json!({"models":models,"provider":p.vessel}));
                 }
@@ -274,11 +274,11 @@ impl Connections {
                 let response=providers::generate(&rt.http,&k,&p,"A connection test. Reply with only the single word READY in upper case. No tools.",None,false).await?;
                 ensure!(
                     ready(&response),
-                    "Unexpected reply. Check the selected model."
+                    "Resposta inesperada. Verifique o modelo selecionado."
                 );
                 return Ok(json!({"ok":true,"provider":p.vessel,"ms":time.elapsed().as_millis()}));
             }
-            _ => bail!("Unknown connection control"),
+            _ => bail!("Controle de conexão desconhecido"),
         }
         Ok(json!({"ok":true}))
     }

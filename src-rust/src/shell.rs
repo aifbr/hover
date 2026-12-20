@@ -61,10 +61,10 @@ fn place(app: &AppHandle) -> WidgetPlace {
 fn move_widget(app: &AppHandle, x: f64, y: f64, done: bool) -> Result<()> {
     let w = app
         .get_webview_window("widget")
-        .context("Controls unavailable")?;
+        .context("Controles indisponíveis")?;
     ensure!(
         (0.0..=800.).contains(&x) && (0.0..=600.).contains(&y),
-        "Invalid drag point"
+        "Ponto de arraste inválido"
     );
     #[cfg(target_os = "macos")]
     let pin = {
@@ -80,7 +80,7 @@ fn move_widget(app: &AppHandle, x: f64, y: f64, done: bool) -> Result<()> {
         let mouse = app.cursor_position()?;
         let screen = app
             .monitor_from_point(mouse.x, mouse.y)?
-            .context("No display")?;
+            .context("Nenhuma tela")?;
         let area = screen.work_area();
         let size = w.outer_size()?;
         let k = screen.scale_factor();
@@ -253,7 +253,7 @@ fn widget_size(view: &str, content_width: Option<u64>) -> Result<(f64, f64)> {
         "controls" => (472., 232.),
         "setup" => (472., 204.),
         "expanded" => (472., 368.),
-        _ => bail!("Unknown widget size"),
+        _ => bail!("Tamanho de widget desconhecido"),
     })
 }
 
@@ -268,7 +268,7 @@ fn resize_widget(
 ) -> Result<()> {
     let w = app
         .get_webview_window("widget")
-        .context("Controls unavailable")?;
+        .context("Controles indisponíveis")?;
     let (mut width, mut height) = widget_size(view, content_width)?;
     if view == "compose" {
         height = draft_height.unwrap_or(52).clamp(52, 208) as f64;
@@ -373,14 +373,14 @@ fn resize_widget(
 }
 fn guard_window(app: &AppHandle) -> Result<WebviewWindow> {
     app.get_webview_window("confirm")
-        .context("Missing review window")
+        .context("Janela de revisão ausente")
 }
 // Keep the interactive widget clear of the target, even on mixed-DPI desktops.
 // The driver still verifies visible ownership under the pointer before each click.
 fn uncover(app: &AppHandle, target: Rect) -> Result<()> {
     let w = app
         .get_webview_window("widget")
-        .context("Controls unavailable")?;
+        .context("Controles indisponíveis")?;
     if !w.is_visible()? {
         return Ok(());
     }
@@ -435,7 +435,7 @@ fn position(app: &AppHandle, win: &WebviewWindow, r: Rect, confirm: bool) -> Res
         .iter()
         .find(|m| logical(m).contains((x, y)))
         .or_else(|| monitors.first())
-        .context("No display")?;
+        .context("Nenhuma tela")?;
     let mut area = logical(monitor);
     let d = if cfg!(windows) {
         monitor.scale_factor()
@@ -535,7 +535,7 @@ fn source_display_picker(app: &AppHandle, nonce: Option<&str>, reference: u32) {
                     rt.event(
                         "voice_result",
                         json!({"req_id":Uuid::new_v4().to_string(),
-                        "via":"Direct · Browser links","answer":value["answer"]}),
+                        "via":"Direto · Links do navegador","answer":value["answer"]}),
                     );
                 }
                 Err(error) => rt.event(
@@ -731,16 +731,16 @@ fn running_bundle() -> Option<std::path::PathBuf> {
 }
 
 fn arg<'a>(v: &'a Value, k: &str) -> Result<&'a str> {
-    v[k].as_str().context("Missing input")
+    v[k].as_str().context("Entrada ausente")
 }
 async fn fish_voice_target(shell: &Desktop, id: &str, query: &str) -> Result<String> {
     let rt = &shell.rt;
     let prefs = rt.preferences();
     ensure!(
         matches!(prefs.voice, Speech::Fish | Speech::FishRealtime) && shell.voice.current(id),
-        "The Fish Audio call has ended"
+        "A chamada do Fish Audio terminou"
     );
-    ensure!(!query.is_empty(), "Say which Fish voice to switch to");
+    ensure!(!query.is_empty(), "Diga para qual voz do Fish trocar");
     let keys = rt.secrets();
     let catalog = if crate::fish::default_voice_request(query) || crate::fish::voice_model_id(query)
     {
@@ -779,7 +779,7 @@ fn request_fish_voice(app: &AppHandle, id: &Value, text: &Value, item: Option<&s
             Ok(result) if result["reconnected"] != true => (
                 result["answer"]
                     .as_str()
-                    .unwrap_or("Voice updated.")
+                    .unwrap_or("Voz atualizada.")
                     .to_owned(),
                 false,
             ),
@@ -804,26 +804,26 @@ impl Desktop {
     async fn change_fish_voice(&self, app: &AppHandle, id: &str, next: &str) -> Result<Value> {
         ensure!(
             next.is_empty() || crate::fish::voice_model_id(next),
-            "Choose a valid Fish Audio voice ID"
+            "Escolha um ID de voz válido do Fish Audio"
         );
         let next = next.to_ascii_lowercase();
         let _change = self
             .fish_voice_change
             .try_lock()
-            .context("A voice change is already in progress")?;
+            .context("Já há uma troca de voz em andamento")?;
         let rt = &self.rt;
         let old = rt.preferences();
         ensure!(
             self.voice.current(id) && matches!(old.voice, Speech::Fish | Speech::FishRealtime),
-            "The Fish Audio call has ended"
+            "A chamada do Fish Audio terminou"
         );
         if old.fish_voice == next {
-            return Ok(json!({"answer":"That is already your default Fish voice."}));
+            return Ok(json!({"answer":"Essa já é sua voz padrão do Fish."}));
         }
         if old.voice == Speech::Fish {
             ensure!(
                 rt.lock.state() == "idle",
-                "Finish the desktop task before switching voices"
+                "Termine a tarefa no desktop antes de trocar de voz"
             );
             let receipt = self
                 .deliver(
@@ -834,7 +834,7 @@ impl Desktop {
                 )
                 .await?;
             return Ok(
-                json!({"answer":"Fish Audio reconnected. Voice saved as default.","reconnected":true,"reqId":receipt["reqId"]}),
+                json!({"answer":"Fish Audio reconectado. Voz salva como padrão.","reconnected":true,"reqId":receipt["reqId"]}),
             );
         }
 
@@ -855,13 +855,13 @@ impl Desktop {
                     .update_fish_voice(id, &old.fish_voice, &keys)
                     .await
                     .context(
-                        "The voice changed on this call, but could not be saved or restored",
+                        "A voz mudou nesta chamada, mas não foi possível salvá-la nem restaurá-la",
                     )?;
             }
-            return Err(error.context("Could not save the selected voice"));
+            return Err(error.context("Não foi possível salvar a voz escolhida"));
         }
         rt.event("settings", rt.snapshot());
-        Ok(json!({"answer":"Fish voice switched and saved as default."}))
+        Ok(json!({"answer":"Voz do Fish trocada e salva como padrão."}))
     }
 
     async fn deliver(
@@ -884,7 +884,7 @@ impl Desktop {
             Ok(Ok(true))
         );
         self.receipts.lock().unwrap().remove(&id);
-        ensure!(acked, "Window did not acknowledge this control");
+        ensure!(acked, "A janela não confirmou este controle");
         Ok(json!({"acked":true,"reqId":id}))
     }
     async fn handle(&self, app: &AppHandle, label: &str, op: &str, data: Value) -> Result<Value> {
@@ -896,16 +896,16 @@ impl Desktop {
                     rt.respond(arg(&data, "nonce")?, data["allow"] == true)?;
                     Ok(json!({"acked":true}))
                 }
-                _ => bail!("Review window only"),
+                _ => bail!("Somente na janela de revisão"),
             };
         }
         ensure!(
             matches!(label, "console" | "widget"),
-            "This surface has no controls"
+            "Esta superfície não tem controles"
         );
         match op {
             "smoke_ready" => {
-                let path = smoke_file().context("No readiness check was requested")?;
+                let path = smoke_file().context("Nenhuma verificação de prontidão foi solicitada")?;
                 // Written only after a webview ran its start-up code and
                 // completed a round trip, so a blank or crashed view cannot pass.
                 let receipt = json!({
@@ -966,7 +966,7 @@ impl Desktop {
                         place.width = Some(
                             data["width"]
                                 .as_u64()
-                                .context("Missing width")?
+                                .context("Largura ausente")?
                                 .clamp(316, 640),
                         );
                     }
@@ -994,12 +994,12 @@ impl Desktop {
             "reveal_app" => {
                 // Never accept a filesystem path from a webview.
                 let bundle =
-                    running_bundle().context("Launch the installed copy of AteliÃª first.")?;
+                    running_bundle().context("Abra primeiro a cópia instalada do Ateliê.")?;
                 let status = std::process::Command::new("/usr/bin/open")
                     .arg("-R")
                     .arg(bundle)
                     .status()?;
-                ensure!(status.success(), "Could not reveal AteliÃª in Finder.");
+                ensure!(status.success(), "Não foi possível mostrar o Ateliê no Finder.");
             }
             // Both the widget and the session answer can reopen an existing result.
             // Reuse the local decoder without asking an image provider for a new one.
@@ -1013,9 +1013,9 @@ impl Desktop {
                     ]
                     .iter()
                     .any(|prefix| url.starts_with(prefix)),
-                    "Choose an image from the conversation"
+                    "Escolha uma imagem da conversa"
                 );
-                ensure!(rt.lock.state() == "idle", "Finish the current task first");
+                ensure!(rt.lock.state() == "idle", "Termine a tarefa atual primeiro");
                 let control = crate::controls::Control::LoadImage {
                     url: url.into(),
                     prompt: String::new(),
@@ -1029,19 +1029,19 @@ impl Desktop {
             }
             "chat_index" if matches!(label, "console" | "widget") => return rt.store.chat_index(),
             "new_chat" | "switch_chat" | "clear_chat" if matches!(label, "console" | "widget") => {
-                ensure!(rt.lock.state() == "idle", "Finish the current task first");
+                ensure!(rt.lock.state() == "idle", "Termine a tarefa atual primeiro");
                 if op == "new_chat" && self.voice.busy() {
                     self.voice.close();
                     send(app, "widget", "voice", &json!({"type":"ended"}));
                     rt.event("voice_state", json!({"active":false}));
                 }
                 let _guard = rt.edit()?;
-                ensure!(rt.lock.state() == "idle", "Finish the current task first");
+                ensure!(rt.lock.state() == "idle", "Termine a tarefa atual primeiro");
                 match op {
                     "new_chat" => rt.store.switch_chat(None)?,
                     "switch_chat" => rt
                         .store
-                        .switch_chat(Some(data["id"].as_i64().context("Choose a saved chat")?))?,
+                        .switch_chat(Some(data["id"].as_i64().context("Escolha uma conversa salva")?))?,
                     _ => rt.store.clear_conversation()?,
                 }
                 rt.clear_chat();
@@ -1054,7 +1054,7 @@ impl Desktop {
                 let redactor = rt.secrets().redactor;
                 ensure!(
                     raw.len() <= 2048 && (!redactor.secret(raw) || redactor.public_status(raw)),
-                    "Remove private values from the link"
+                    "Remova os valores privados do link"
                 );
                 let url = crate::research::public_url(raw)?;
                 let device = rt.device.clone();
@@ -1066,7 +1066,7 @@ impl Desktop {
             "list_models" if label == "widget" && data.get("draft").is_none() => {
                 ensure!(
                     rt.preferences().vessel == crate::settings::Vessel::Codex,
-                    "Choose Codex CLI first"
+                    "Escolha o Codex CLI primeiro"
                 );
                 return self.connections.handle(rt, op, data).await;
             }
@@ -1095,14 +1095,14 @@ impl Desktop {
                 let mut waiting = self.receipts.lock().unwrap();
                 ensure!(
                     waiting.get(id).is_some_and(|t| t.0 == label),
-                    "No matching UI request"
+                    "Nenhuma solicitação de interface correspondente"
                 );
                 let (_, tx) = waiting.remove(id).unwrap();
                 let _ = tx.send(data["acked"] == true);
             }
             "show" => {
                 let surface = arg(&data, "surface")?;
-                ensure!(matches!(surface, "widget" | "console"), "Invalid surface");
+                ensure!(matches!(surface, "widget" | "console"), "Superfície inválida");
                 if surface == "widget" {
                     reveal_widget(app);
                 } else {
@@ -1122,7 +1122,7 @@ impl Desktop {
             }
             "stop" => rt.stop_task(),
             "resume" => {
-                ensure!(rt.resume(), "There is no paused run")
+                ensure!(rt.resume(), "Não há execução pausada")
             }
             "mode" => {
                 let m: Mode = serde_json::from_value(data["mode"].clone())?;
@@ -1146,7 +1146,7 @@ impl Desktop {
                         let id = self
                             .voice
                             .ready_id()
-                            .context("Start a Fish Audio call to change its voice")?;
+                            .context("Inicie uma chamada do Fish Audio para trocar a voz")?;
                         let next = fish_voice_target(self, &id, query).await?;
                         self.change_fish_voice(app, &id, &next).await
                     }
@@ -1205,7 +1205,7 @@ impl Desktop {
             "voice_minimize" if label == "console" => {
                 let console = app
                     .get_webview_window("console")
-                    .context("The AteliÃª console is unavailable")?;
+                    .context("O console do Ateliê está indisponível")?;
                 console.minimize()?;
             }
             "voice_meter" if label == "widget" => {
@@ -1282,16 +1282,16 @@ impl Desktop {
                     matches!(service, Speech::Fish | Speech::FishRealtime)
                         && prefs.voice == service
                         && data["previous"].as_str() == Some(prefs.fish_voice.as_str()),
-                    "Voice settings changed. Try again."
+                    "As configurações de voz mudaram. Tente novamente."
                 );
                 ensure!(
                     rt.lock.state() == "idle",
-                    "Finish the desktop task before switching voices"
+                    "Termine a tarefa no desktop antes de trocar de voz"
                 );
                 let next = arg(&data, "voice")?;
                 ensure!(
                     next.is_empty() || crate::fish::voice_model_id(next),
-                    "Choose a valid Fish Audio voice ID"
+                    "Escolha um ID de voz válido do Fish Audio"
                 );
                 prefs.fish_voice = next.to_ascii_lowercase();
                 self.connections.write(rt, prefs)?;
@@ -1362,7 +1362,7 @@ impl Desktop {
                 if k == "text" {
                     ensure!(
                         !rt.secrets().redactor.secret(value),
-                        "Remove private values"
+                        "Remova os valores privados"
                     );
                 }
                 self.voice.input(arg(&data, "id")?, k, value)?;
@@ -1370,7 +1370,7 @@ impl Desktop {
             "voice_tool" if label == "widget" => {
                 ensure!(
                     matches!(rt.preferences().voice, Speech::Fish | Speech::Duplex),
-                    "This session owns no browser tools"
+                    "Esta sessão não tem ferramentas de navegador"
                 );
                 return self
                     .voice
@@ -1383,7 +1383,7 @@ impl Desktop {
                     )
                     .await;
             }
-            _ if label != "console" => bail!("Open the console for this control"),
+            _ if label != "console" => bail!("Abra o console para usar este controle"),
             "ui_ack" => rt.ui.ack(arg(&data, "reqId")?, data["acked"] == true)?,
             "history" => return Ok(json!(rt.store.history()?)),
             "clear" => rt.store.clear_journal()?,
@@ -1423,7 +1423,7 @@ impl Desktop {
                 let _g = self
                     .setup
                     .try_lock()
-                    .context("Voice setup already running")?;
+                    .context("A configuração de voz já está em andamento")?;
                 let mut p = rt.preferences();
                 let k = rt.secrets();
                 let agent = Fish {
@@ -1444,7 +1444,7 @@ impl Desktop {
                 let id = data["agent_id"].as_str().unwrap_or(&current.agent_id);
                 ensure!(
                     crate::fish::valid_id(id),
-                    "Choose a private agent to verify"
+                    "Escolha um agente privado para verificar"
                 );
                 return agent.verify(id).await;
             }
@@ -1464,15 +1464,15 @@ impl Desktop {
             "forget" => {
                 ensure!(
                     rt.store
-                        .remove(data["id"].as_i64().context("Missing memory")?)?,
-                    "Memory not found"
+                        .remove(data["id"].as_i64().context("Memória ausente")?)?,
+                    "Memória não encontrada"
                 );
             }
             "propose_code" => {
                 let p = rt.preferences();
                 ensure!(
                     data["provider"] == json!(p.vessel),
-                    "The execution model changed. Review again."
+                    "O modelo de execução mudou. Revise novamente."
                 );
                 return providers::propose_code(
                     &rt.http,
@@ -1497,21 +1497,21 @@ impl Desktop {
             "datasets" => return Ok(json!(rt.results.lock().unwrap().recent())),
             "forget_datasets" => return Ok(json!({"through":rt.results.lock().unwrap().clear()})),
             "export" => {
-                let dir = dirs::download_dir().context("Downloads unavailable")?;
+                let dir = dirs::download_dir().context("Pasta Downloads indisponível")?;
                 let path = match arg(&data, "format")? {
                     "jsonl" => {
                         let bytes = rt.store.read_action_log()?;
-                        ensure!(!bytes.is_empty(), "No actions to export yet");
+                        ensure!(!bytes.is_empty(), "Ainda não há ações para exportar");
                         research::save_export(&dir, "actions", "jsonl", &bytes)?
                     }
                     "png" => {
                         use base64::{engine::general_purpose::STANDARD, Engine};
                         let src = arg(&data, "data")?
                             .strip_prefix("data:image/png;base64,")
-                            .context("Invalid image")?;
-                        ensure!(src.len() < 50_000_000, "Image too large");
+                            .context("Imagem inválida")?;
+                        ensure!(src.len() < 50_000_000, "Imagem grande demais");
                         let bytes = STANDARD.decode(src)?;
-                        ensure!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"), "Invalid PNG");
+                        ensure!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"), "PNG inválido");
                         research::save_export(&dir, "studio", "png", &bytes)?
                     }
                     kind @ ("patch" | "txt") => {
@@ -1520,7 +1520,7 @@ impl Desktop {
                             !body.trim().is_empty()
                                 && body.len() <= 150_000
                                 && !rt.secrets().redactor.secret(body),
-                            "Check your proposed change for secrets"
+                            "Verifique se a alteração proposta contém segredos"
                         );
                         research::save_export(&dir, "proposal", kind, body.as_bytes())?
                     }
@@ -1528,7 +1528,7 @@ impl Desktop {
                         let result = rt.results.lock().unwrap().get(arg(&data, "id")?)?;
                         research::export(
                             &dir,
-                            result["rows"].as_array().context("Missing data")?,
+                            result["rows"].as_array().context("Dados ausentes")?,
                             other,
                         )?
                     }
@@ -1538,7 +1538,7 @@ impl Desktop {
             "workspace" => {
                 ensure!(
                     rt.preferences().workspace,
-                    "Enable Workspace in Connections"
+                    "Ative o Workspace em Conexões"
                 );
                 let v = match arg(&data, "kind")? {
                     "mail" => workspace::mail(arg(&data, "query")?).await?,
@@ -1546,14 +1546,14 @@ impl Desktop {
                     "draft" if data["confirmed"] == true => {
                         workspace::draft(arg(&data, "id")?, arg(&data, "body")?).await?
                     }
-                    _ => bail!("Choose a read or a reviewed reply draft"),
+                    _ => bail!("Escolha uma leitura ou um rascunho de resposta revisado"),
                 };
                 return Ok(v);
             }
             "client_command" => {
                 let exe = std::env::current_exe()?
                     .to_str()
-                    .context("Invalid application location")?
+                    .context("Local do aplicativo inválido")?
                     .to_string();
                 return Ok(json!({"command":exe,"args":["mcp"]}));
             }
@@ -1589,7 +1589,7 @@ impl Desktop {
                 self.link.lock().await.take();
                 app.exit(0);
             }
-            _ => bail!("Unknown control"),
+            _ => bail!("Controle desconhecido"),
         }
         Ok(json!({"ok":true}))
     }
@@ -1604,7 +1604,7 @@ async fn control(
     // External store pages have no command API, even if a compromised
     // document manages to issue an IPC request.
     if !matches!(window.label(), "widget" | "confirm" | "console" | "overlay") {
-        return Err("This window has no local controls".into());
+        return Err("Esta janela não tem controles locais".into());
     }
     let _session = match op.as_str() {
         "research" | "studio" | "propose_code" | "memory" | "workspace" | "agent_verify" => {
@@ -1651,7 +1651,7 @@ fn internal(u: &tauri::Url) -> bool {
 fn windows(app: &AppHandle) -> Result<()> {
     let protect_capture = !settings::env_flag("HOVER_ALLOW_CAPTURE");
     let main = WebviewWindowBuilder::new(app, "console", WebviewUrl::App("index.html".into()))
-        .title("AteliÃª")
+        .title("Ateliê")
         .inner_size(1220., 806.)
         .min_inner_size(940., 660.)
         .center()
@@ -1673,7 +1673,7 @@ fn windows(app: &AppHandle) -> Result<()> {
             id,
             WebviewUrl::App(format!("index.html?surface={id}").into()),
         )
-        .title(format!("AteliÃª {id}"))
+        .title(format!("Ateliê {id}"))
         .decorations(false)
         .transparent(true)
         .shadow(false)
@@ -1794,7 +1794,7 @@ fn startup(app: &AppHandle) -> Result<()> {
         }
         let widget = app
             .get_webview_window("widget")
-            .context("Controls unavailable")?;
+            .context("Controles indisponíveis")?;
         unsafe { rd_track_widget(widget.ns_window()?) };
         if let Some(overlay) = app.get_webview_window("overlay") {
             if let Ok(ns) = overlay.ns_window() {
@@ -1943,15 +1943,15 @@ fn startup(app: &AppHandle) -> Result<()> {
         tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     };
     let item = |id: &str, label: &str| MenuItem::with_id(app, id, label, true, None::<&str>);
-    let console = item("console", "Open console")?;
-    let widget = item("widget", "Show controls")?;
-    let halt = item("stop", "Stop current task")?;
-    let quit = item("quit", "Quit AteliÃª")?;
+    let console = item("console", "Abrir console")?;
+    let widget = item("widget", "Mostrar controles")?;
+    let halt = item("stop", "Parar tarefa atual")?;
+    let quit = item("quit", "Sair do Ateliê")?;
     let menu = Menu::with_items(app, &[&console, &widget, &halt, &quit])?;
     if let Some(icon) = app.default_window_icon() {
         TrayIconBuilder::new()
             .icon(icon.clone())
-            .tooltip("AteliÃª")
+            .tooltip("Ateliê")
             .menu(&menu)
             .show_menu_on_left_click(false)
             .on_tray_icon_event(|tray, event| {
@@ -2015,7 +2015,7 @@ fn profile_lock(dir: &std::path::Path) -> Result<()> {
         .write(true)
         .open(dir.join("instance.lock"))?;
     file.try_lock()
-        .map_err(|_| anyhow::anyhow!("Another copy of AteliÃª is already using this data folder"))?;
+        .map_err(|_| anyhow::anyhow!("Outra cópia do Ateliê já está usando esta pasta de dados"))?;
     LOCKS.lock().unwrap().push(file);
     Ok(())
 }

@@ -386,7 +386,7 @@ async fn decision_two_is_asked_before_every_click_and_failures_never_weaken_revi
         }
         let card = card.expect("a review card for the stand-in target");
         assert!(
-            card.reason.contains("Decision 2 did not answer"),
+            card.reason.contains("O Decision 2 não respondeu"),
             "{}",
             card.reason
         );
@@ -404,14 +404,14 @@ async fn decision_two_is_asked_before_every_click_and_failures_never_weaken_revi
     assert!(refused
         .unwrap_err()
         .to_string()
-        .contains("Decision 2 did not answer"));
+        .contains("O Decision 2 não respondeu"));
     assert_eq!(lab.count("dispatch"), 0);
     // A safety refusal is final: no stand-in model, no input.
     lab.reset(Decisions::SafetyRefusal);
     let refused = run(runtime(Mode::Drive, true), "c6s", "Click Refresh")
         .await
         .unwrap();
-    assert!(refused.unwrap_err().to_string().contains("safety"));
+    assert!(refused.unwrap_err().to_string().contains("regras de segurança"));
     assert_eq!(lab.count("executor"), 0);
     assert_eq!(lab.count("dispatch"), 0);
 
@@ -477,7 +477,7 @@ async fn decision_two_is_asked_before_every_click_and_failures_never_weaken_revi
     }
     let outcome = job.await.unwrap();
     assert!(
-        !outcome.as_ref().is_ok_and(|v| v["message"] == "Stopped"),
+        !outcome.as_ref().is_ok_and(|v| v["message"] == "Interrompido"),
         "a 0.62 reading must not be treated as a stop request"
     );
 

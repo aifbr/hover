@@ -109,7 +109,7 @@ fn capture(win: &WindowInfo, ocr: bool, need_jpeg: bool) -> Result<(Pixels, f64)
     let b = win.bounds;
     let now = Instant::now();
     let data = decode(unsafe { rd_capture(win.id as u32, b.x, b.y, b.w, b.h, ocr, need_jpeg) })
-        .context("Screen capture unavailable. Check Screen Recording permission.")?;
+        .context("Captura de tela indisponível. Verifique a permissão de Gravação de Tela.")?;
     Ok((data, elapsed(now)))
 }
 fn tree(win: &WindowInfo) -> (Tree, f64) {
@@ -123,7 +123,7 @@ pub(crate) fn region() -> String {
     CACHED_REGION.clone()
 }
 fn top() -> Result<WindowInfo> {
-    decode(unsafe { rd_top() }).context("Focus a desktop window first")
+    decode(unsafe { rd_top() }).context("Coloque uma janela do desktop em foco primeiro")
 }
 #[derive(Default)]
 pub struct Native;
@@ -145,7 +145,7 @@ impl Native {
             let source = CString::new(expected.document.as_str())?;
             ensure!(
                 lock.live(ticket),
-                "Stopped before restoring the source browser window"
+                "Interrompido antes de restaurar a janela de origem do navegador"
             );
             if unsafe {
                 rd_restore_browser_source(
@@ -162,7 +162,7 @@ impl Native {
                 }
             }
         }
-        bail!("The original browser window or selected page changed")
+        bail!("A janela original do navegador ou a página selecionada mudou")
     }
 
     fn read_window(&self, pixels: bool, display: Option<u32>) -> Result<Frame> {
@@ -170,11 +170,11 @@ impl Native {
         let perms = self.permissions();
         ensure!(
             perms.accessibility || perms.capture,
-            "Allow Accessibility for AteliÃª to read controls. You can still open apps and search the web."
+            "Permita Acessibilidade para o Ateliê ler os controles. Você ainda pode abrir apps e pesquisar na web."
         );
         let selected = || match display {
             Some(id) => {
-                decode(unsafe { rd_top_on(id) }).context("No visible app window on that display")
+                decode(unsafe { rd_top_on(id) }).context("Nenhuma janela de app visível nessa tela")
             }
             None => top(),
         };
@@ -193,7 +193,7 @@ impl Native {
                 })
         {
             self.release_capture();
-            bail!("Incognito or private window excluded");
+            bail!("Janela anônima ou privada excluída");
         }
         let mut frame = Frame {
             source: "Accessibility".into(),
@@ -208,7 +208,7 @@ impl Native {
             frame.window.title.clone_from(&ax.title);
             ensure!(
                 !private_window(&frame.window),
-                "Incognito or private window excluded"
+                "Janela anônima ou privada excluída"
             );
         }
         frame.clocks.ax_scan = ax_ms;
@@ -228,7 +228,7 @@ impl Native {
         frame.field_values = ax.values;
         if private_frame(&frame) {
             self.release_capture();
-            bail!("Incognito or private window excluded");
+            bail!("Janela anônima ou privada excluída");
         }
         let mut incomplete = ax.partial || ax.changed;
         // A destroyed child may leave a transient empty layout. Allow one
@@ -243,7 +243,7 @@ impl Native {
             && ax_ms < 32.
         {
             thread::sleep(Duration::from_millis(5));
-            ensure!(selected()? == win, "Front window changed during capture");
+            ensure!(selected()? == win, "A janela da frente mudou durante a captura");
             let (retry, ms) = tree(&win);
             frame.clocks.ax_scan += ms;
             if retry.secure {
@@ -290,7 +290,7 @@ impl Native {
         grid(&mut frame);
         annotate(&mut frame);
         frame.index()?;
-        ensure!(selected()? == win, "Front window changed during capture");
+        ensure!(selected()? == win, "A janela da frente mudou durante a captura");
         Ok(frame)
     }
 }
@@ -339,7 +339,7 @@ impl DesktopDriver for Native {
             "accessibility" => (2, "Accessibility"),
             "monitor" => (3, "ListenEvent"),
             "microphone" => (4, "Microphone"),
-            _ => bail!("Unknown permission"),
+            _ => bail!("Permissão desconhecida"),
         };
         unsafe { rd_request(id) };
         let url =
@@ -358,7 +358,7 @@ impl DesktopDriver for Native {
     }
     fn monitor(&self, lock: Arc<Interlock>) -> Result<()> {
         let existing = MONITOR.get_or_init(|| lock.clone());
-        ensure!(Arc::ptr_eq(&lock, existing), "Monitor already attached");
+        ensure!(Arc::ptr_eq(&lock, existing), "Monitor já conectado");
         if unsafe { rd_listening() } {
             return Ok(());
         }
@@ -431,34 +431,34 @@ impl DesktopDriver for Native {
         self.read_window(pixels, Some(display))
     }
     fn displays(&self, list_windows: bool) -> Result<Vec<Display>> {
-        decode(unsafe { rd_displays(list_windows) }).context("Could not read the display layout")
+        decode(unsafe { rd_displays(list_windows) }).context("Não foi possível ler a disposição das telas")
     }
     fn place_launch(&self, display: u32, info: &LaunchInfo) -> Result<()> {
         let document = std::ffi::CString::new(info.document.as_str())?;
         ensure!(
             unsafe { rd_place_launch(info.pid as i32, info.window, display, document.as_ptr()) },
-            "Could not verify the opened window on the requested display"
+            "Não foi possível verificar a janela aberta na tela solicitada"
         );
         Ok(())
     }
     fn open_url_window(&self, url: &str, browser: &str) -> Result<()> {
-        let parsed = reqwest::Url::parse(url).context("Invalid URL")?;
+        let parsed = reqwest::Url::parse(url).context("URL inválida")?;
         ensure!(
             matches!(parsed.scheme(), "http" | "https")
                 && !url.starts_with('-')
                 && !url.chars().any(|c| c.is_control() || c.is_whitespace()),
-            "Use an http or https URL"
+            "Use uma URL http ou https"
         );
         let bundle = match browser {
             "Google Chrome" => c"com.google.Chrome",
             "Microsoft Edge" => c"com.microsoft.edgemac",
             "Brave Browser" => c"com.brave.Browser",
             _ => bail!(
-                "Choose Chrome, Edge, or Brave to open a page in a separate window on a display"
+                "Escolha Chrome, Edge ou Brave para abrir uma página em uma janela separada em uma tela"
             ),
         };
         let [executable] = decode::<[String; 1]>(unsafe { rd_browser_executable(bundle.as_ptr()) })
-            .with_context(|| format!("{browser} is not installed"))?;
+            .with_context(|| format!("{browser} não está instalado"))?;
         // The browser forwards the new-window request to its existing instance.
         // Pass the URL as a separate argument after "--" and leave the profile alone.
         thread::spawn({
@@ -468,7 +468,7 @@ impl DesktopDriver for Native {
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())
                 .spawn()
-                .with_context(|| format!("Could not open {browser}"))?;
+                .with_context(|| format!("Não foi possível abrir o {browser}"))?;
             move || {
                 let _ = child.wait();
             }
@@ -478,17 +478,17 @@ impl DesktopDriver for Native {
     fn focus(&self, win: &WindowInfo) -> Result<()> {
         ensure!(
             unsafe { rd_focus(win.pid as i32, win.id as u32) },
-            "Focus changed, run the step again"
+            "O foco mudou. Execute a etapa novamente"
         );
         Ok(())
     }
     fn open_url(&self, url: &str) -> Result<()> {
-        let parsed = reqwest::Url::parse(url).context("Invalid URL")?;
+        let parsed = reqwest::Url::parse(url).context("URL inválida")?;
         ensure!(
             matches!(parsed.scheme(), "http" | "https")
                 && !url.starts_with('-')
                 && !url.chars().any(|c| c.is_control() || c.is_whitespace()),
-            "Use an http or https URL"
+            "Use uma URL http ou https"
         );
         if let Ok(c_url) = CString::new(url) {
             if unsafe { rd_open_url(c_url.as_ptr(), std::ptr::null(), false) } {
@@ -498,17 +498,17 @@ impl DesktopDriver for Native {
         let status = std::process::Command::new("/usr/bin/open")
             .args(["--", url])
             .status()
-            .context("Could not open URL")?;
-        ensure!(status.success(), "Could not open URL");
+            .context("Não foi possível abrir a URL")?;
+        ensure!(status.success(), "Não foi possível abrir a URL");
         Ok(())
     }
     fn open_url_in(&self, url: &str, browser: Option<&str>) -> Result<()> {
-        let parsed = reqwest::Url::parse(url).context("Invalid URL")?;
+        let parsed = reqwest::Url::parse(url).context("URL inválida")?;
         ensure!(
             matches!(parsed.scheme(), "http" | "https")
                 && !url.starts_with('-')
                 && !url.chars().any(|c| c.is_control() || c.is_whitespace()),
-            "Use an http or https URL"
+            "Use uma URL http ou https"
         );
         let Some(browser) = browser else {
             return self.open_url(url);
@@ -521,10 +521,10 @@ impl DesktopDriver for Native {
         let status = std::process::Command::new("/usr/bin/open")
             .args(["-a", browser, "--", url])
             .status()
-            .with_context(|| format!("Could not start {browser}"))?;
+            .with_context(|| format!("Não foi possível iniciar o {browser}"))?;
         ensure!(
             status.success(),
-            "Could not open the page in {browser}. Check that it is installed."
+            "Não foi possível abrir a página no {browser}. Verifique se ele está instalado."
         );
         Ok(())
     }
@@ -532,7 +532,7 @@ impl DesktopDriver for Native {
         let page: Option<BrowserPage> = decode(unsafe { rd_browser_page(read_links, 0) });
         ensure!(
             !page.as_ref().is_some_and(|p| private_window(&p.window)),
-            "Private window excluded"
+            "Janela privada excluída"
         );
         Ok(page)
     }
@@ -540,13 +540,13 @@ impl DesktopDriver for Native {
         let page: Option<BrowserPage> = decode(unsafe { rd_browser_page(true, display) });
         ensure!(
             !page.as_ref().is_some_and(|p| private_window(&p.window)),
-            "Private window excluded"
+            "Janela privada excluída"
         );
         Ok(page)
     }
     fn browser_tab_ids(&self, window: &WindowInfo) -> Result<Vec<u64>> {
         decode(unsafe { rd_browser_tab_strip(window.pid as i32, window.id as u32) })
-            .context("Bring the browser window where AteliÃª opened those tabs to the front.")
+            .context("Traga para a frente a janela do navegador onde o Ateliê abriu essas abas.")
     }
     fn open_browser_tab(
         &self,
@@ -562,15 +562,15 @@ impl DesktopDriver for Native {
                 && (!expected.has_tab_ids()
                     || (now.has_tab_ids()
                         && expected.tab_ids.iter().all(|id| now.tab_ids.contains(id)))),
-            "The tab strip changed before the next tab opened"
+            "A barra de abas mudou antes de a próxima aba abrir"
         );
         let url = CString::new(url)?;
-        ensure!(lock.live(ticket), "Stopped before opening the tab");
+        ensure!(lock.live(ticket), "Interrompido antes de abrir a aba");
         ensure!(
             unsafe {
                 rd_open_browser_tab(now.window.pid as i32, now.window.id as u32, url.as_ptr())
             },
-            "The browser did not confirm the tab request"
+            "O navegador não confirmou o pedido de aba"
         );
         Ok(())
     }
@@ -582,19 +582,19 @@ impl DesktopDriver for Native {
         ticket: u64,
     ) -> Result<()> {
         let (pid, wid) = (window.pid as i32, window.id as u32);
-        ensure!(lock.live(ticket), "Stopped before selecting the tab");
+        ensure!(lock.live(ticket), "Interrompido antes de selecionar a aba");
         ensure!(
             unsafe { rd_select_browser_tab_for_close(pid, wid, tab) },
-            "Could not select the identified tab in the original browser window"
+            "Não foi possível selecionar a aba identificada na janela original do navegador"
         );
         ensure!(
             unsafe { rd_verify_selected_browser_tab(pid, wid, tab) },
-            "Browser focus changed before closing the tab"
+            "O foco do navegador mudou antes de fechar a aba"
         );
-        ensure!(lock.live(ticket), "Stopped before closing the tab");
+        ensure!(lock.live(ticket), "Interrompido antes de fechar a aba");
         ensure!(
             unsafe { rd_key(13, true, std::ptr::null(), 0) }, // Command-W
-            "Could not send the close shortcut"
+            "Não foi possível enviar o atalho de fechar"
         );
         Ok(())
     }
@@ -607,19 +607,19 @@ impl DesktopDriver for Native {
         ticket: u64,
     ) -> Result<()> {
         self.browser_destination(expected, pin_document, lock, ticket)?;
-        ensure!(lock.live(ticket), "Stopped before opening the window");
+        ensure!(lock.live(ticket), "Interrompido antes de abrir a janela");
         self.open_url_window(url, &expected.window.app)
     }
     fn post_info(&self, pid: u32) -> Result<LaunchInfo> {
         Ok(decode(unsafe { rd_post_info(pid as i32) }).unwrap_or_default())
     }
     fn open_post(&self, url: &str, browser: Option<&str>) -> Result<()> {
-        let parsed = reqwest::Url::parse(url).context("Invalid URL")?;
+        let parsed = reqwest::Url::parse(url).context("URL inválida")?;
         ensure!(
             matches!(parsed.scheme(), "http" | "https")
                 && !url.starts_with('-')
                 && !url.chars().any(|c| c.is_control() || c.is_whitespace()),
-            "Use an http or https URL"
+            "Use uma URL http ou https"
         );
         if let Ok(c_url) = CString::new(url) {
             let c_app = browser.and_then(|b| CString::new(b).ok());
@@ -635,7 +635,7 @@ impl DesktopDriver for Native {
         }
         ensure!(
             open.args(["--", url]).status()?.success(),
-            "Could not open the X post"
+            "Não foi possível abrir o post do X"
         );
         Ok(())
     }
@@ -650,7 +650,7 @@ impl DesktopDriver for Native {
         }
         ensure!(
             info.pid == pid && info.document == url,
-            "The selected post changed."
+            "O post selecionado mudou."
         );
         // The browser may publish the selected address before its web area.
         // Discard an incomplete or stale snapshot even when the address matches.
@@ -690,8 +690,8 @@ impl DesktopDriver for Native {
         let status = std::process::Command::new("/usr/bin/open")
             .args(["-a", app])
             .status()
-            .with_context(|| format!("Could not open {app}"))?;
-        ensure!(status.success(), "Could not find or open {app}");
+            .with_context(|| format!("Não foi possível abrir o {app}"))?;
+        ensure!(status.success(), "Não foi possível encontrar ou abrir o {app}");
         Ok(())
     }
     fn hide_app(&self, app: &str) -> Result<bool> {
@@ -706,20 +706,20 @@ impl DesktopDriver for Native {
             "center" => 4,
             "minimize" => 5,
             "move_display" => 6,
-            _ => bail!("Unknown window action"),
+            _ => bail!("Ação de janela desconhecida"),
         };
         let win = top()?;
         ensure!(
             unsafe { rd_window_action(win.pid as i32, win.id as u32, code, display.unwrap_or(0)) },
-            "Could not adjust the active window. Check Accessibility permission."
+            "Não foi possível ajustar a janela ativa. Verifique a permissão de Acessibilidade."
         );
         let label = match action {
-            "left" => format!("Tiled {} to the left half.", win.app),
-            "right" => format!("Tiled {} to the right half.", win.app),
-            "maximize" => format!("Expanded {} to fill the screen.", win.app),
+            "left" => format!("{} posicionado na metade esquerda.", win.app),
+            "right" => format!("{} posicionado na metade direita.", win.app),
+            "maximize" => format!("{} expandido para ocupar a tela.", win.app),
             "center" => format!("Centered {}.", win.app),
             "minimize" => format!("Minimized {}.", win.app),
-            "move_display" => format!("Moved {} to the requested display.", win.app),
+            "move_display" => format!("{} movido para a tela solicitada.", win.app),
             _ => format!("Adjusted {}.", win.app),
         };
         Ok(label)
@@ -734,7 +734,7 @@ impl DesktopDriver for Native {
                 .args(["-e", script])
                 .status()?
                 .success();
-            ensure!(ok, "System command failed");
+            ensure!(ok, "O comando do sistema falhou");
             Ok(())
         };
         if matches!(
@@ -744,7 +744,7 @@ impl DesktopDriver for Native {
             if unsafe { rd_set_volume(0, 1) } < 0 {
                 run_osa("set volume with output muted")?;
             }
-            return Ok(Some("Muted system volume.".into()));
+            return Ok(Some("Som do sistema silenciado.".into()));
         }
         if matches!(
             clean.as_str(),
@@ -753,7 +753,7 @@ impl DesktopDriver for Native {
             if unsafe { rd_set_volume(0, 0) } < 0 {
                 run_osa("set volume without output muted")?;
             }
-            return Ok(Some("Unmuted system volume.".into()));
+            return Ok(Some("Som do sistema reativado.".into()));
         }
         if matches!(
             clean.as_str(),
@@ -761,10 +761,10 @@ impl DesktopDriver for Native {
         ) {
             let lvl = unsafe { rd_set_volume(2, 12) };
             if lvl >= 0 {
-                return Ok(Some(format!("Raised volume to {lvl}%.")));
+                return Ok(Some(format!("Volume aumentado para {lvl}%.")));
             }
             run_osa("set volume output volume ((output volume of (get volume settings)) + 12)")?;
-            return Ok(Some("Raised system volume.".into()));
+            return Ok(Some("Volume do sistema aumentado.".into()));
         }
         if matches!(
             clean.as_str(),
@@ -777,10 +777,10 @@ impl DesktopDriver for Native {
         ) {
             let lvl = unsafe { rd_set_volume(2, -12) };
             if lvl >= 0 {
-                return Ok(Some(format!("Lowered volume to {lvl}%.")));
+                return Ok(Some(format!("Volume reduzido para {lvl}%.")));
             }
             run_osa("set volume output volume ((output volume of (get volume settings)) - 12)")?;
-            return Ok(Some("Lowered system volume.".into()));
+            return Ok(Some("Volume do sistema reduzido.".into()));
         }
         let vol_rest = clean
             .strip_prefix("set volume to ")
@@ -793,7 +793,7 @@ impl DesktopDriver for Native {
                 if unsafe { rd_set_volume(1, clamped as i32) } < 0 {
                     run_osa(&format!("set volume output volume {clamped}"))?;
                 }
-                return Ok(Some(format!("Set volume to {clamped}%.")));
+                return Ok(Some(format!("Volume ajustado para {clamped}%.")));
             }
         }
         if matches!(
@@ -807,7 +807,7 @@ impl DesktopDriver for Native {
             run_osa(
                 r#"tell application "System Events" to tell appearance preferences to set dark mode to true"#,
             )?;
-            return Ok(Some("Enabled dark mode.".into()));
+            return Ok(Some("Modo escuro ativado.".into()));
         }
         if matches!(
             clean.as_str(),
@@ -820,19 +820,19 @@ impl DesktopDriver for Native {
             run_osa(
                 r#"tell application "System Events" to tell appearance preferences to set dark mode to false"#,
             )?;
-            return Ok(Some("Switched to light mode.".into()));
+            return Ok(Some("Modo claro ativado.".into()));
         }
         if matches!(clean.as_str(), "toggle dark mode" | "toggle appearance") {
             run_osa(
                 r#"tell application "System Events" to tell appearance preferences to set dark mode to not dark mode"#,
             )?;
-            return Ok(Some("Toggled dark mode.".into()));
+            return Ok(Some("Modo escuro alternado.".into()));
         }
         Ok(None)
     }
     fn dispatch(&self, win: &WindowInfo, action: &Action, lock: &Interlock, t: u64) -> Result<()> {
         let check = || -> Result<()> {
-            ensure!(lock.live(t), "Input stopped");
+            ensure!(lock.live(t), "Entrada interrompida");
             Ok(())
         };
         check()?;
@@ -845,18 +845,18 @@ impl DesktopDriver for Native {
 
         match unsafe { rd_hit(win.pid as i32, win.id as u32, x, y) } {
             0 => {}
-            1 => bail!("Input monitor unavailable"),
-            2 => bail!("Another app took focus"),
-            3 => bail!("Move the floating controls away from the target"),
-            4 => bail!("Another window of this app is in front"),
-            5 => bail!("A different app is covering this control"),
-            _ => bail!("No visible window at the target"),
+            1 => bail!("Monitor de entrada indisponível"),
+            2 => bail!("Outro app assumiu o foco"),
+            3 => bail!("Afaste os controles flutuantes do alvo"),
+            4 => bail!("Outra janela deste app está na frente"),
+            5 => bail!("Outro app está cobrindo este controle"),
+            _ => bail!("Nenhuma janela visível no alvo"),
         }
         let mouse = |kind, x, y, n| -> Result<()> {
             if kind != 1 {
                 check()?;
             }
-            ensure!(unsafe { rd_mouse(kind, x, y, n) }, "Pointer event failed");
+            ensure!(unsafe { rd_mouse(kind, x, y, n) }, "O evento do ponteiro falhou");
             Ok(())
         };
         let click = |n| -> Result<()> {
@@ -867,7 +867,7 @@ impl DesktopDriver for Native {
             check()?;
             ensure!(
                 unsafe { rd_key(code, cmd, text.as_ptr(), text.len() as i32) },
-                "Key event failed"
+                "O evento de tecla falhou"
             );
             Ok(())
         };
@@ -883,7 +883,7 @@ impl DesktopDriver for Native {
                 let (a, b) = to.center();
                 ensure!(
                     unsafe { rd_hit(win.pid as i32, win.id as u32, a, b) } == 0,
-                    "Drop zone covered"
+                    "Área de soltar coberta"
                 );
                 mouse(0, x, y, 1)?;
                 let dist = ((a - x).hypot(b - y)).round() as usize;
@@ -925,7 +925,7 @@ impl DesktopDriver for Native {
                     "down" => (125, false),
                     "left" => (123, false),
                     "right" => (124, false),
-                    _ => bail!("Unknown shortcut"),
+                    _ => bail!("Atalho desconhecido"),
                 };
                 key(code, cmd, &[])?;
             }
@@ -939,7 +939,7 @@ impl DesktopDriver for Native {
                             && current.pid == win.pid
                             && current.bounds == win.bounds
                             && (current.title.is_empty() || current.title == win.title),
-                        "Typing destination changed"
+                        "O destino da digitação mudou"
                     );
                     let chars = text.encode_utf16().collect::<Vec<_>>();
                     for insert in [true, false] {
@@ -959,7 +959,7 @@ impl DesktopDriver for Native {
                             };
                             ensure!(
                                 result >= 0,
-                                "Grok changed before the edit. No prompt submitted."
+                                "O Grok mudou antes da edição. Nenhum prompt enviado."
                             );
                             if result == 1 {
                                 ok = true;
@@ -968,7 +968,7 @@ impl DesktopDriver for Native {
                         }
                         ensure!(
                             ok,
-                            "Could not verify the text in Grok. No prompt submitted."
+                            "Não foi possível verificar o texto no Grok. Nenhum prompt enviado."
                         );
                         if insert {
                             let mut batch = Vec::with_capacity(16);
@@ -1003,14 +1003,14 @@ impl DesktopDriver for Native {
                     }
                     false
                 };
-                ensure!(focused(), "Typing destination is not a verified text field");
+                ensure!(focused(), "O destino da digitação não é um campo de texto verificado");
                 let current = top()?;
                 ensure!(
                     current.id == win.id
                         && current.pid == win.pid
                         && current.bounds == win.bounds
                         && (current.title.is_empty() || current.title == win.title),
-                    "Typing destination changed"
+                    "O destino da digitação mudou"
                 );
                 let mut batch = Vec::with_capacity(16);
                 let mut sent_chars = 0usize;
@@ -1020,7 +1020,7 @@ impl DesktopDriver for Native {
                         batch.clear();
                         sent_chars += 16;
                         if sent_chars.is_multiple_of(64) {
-                            ensure!(focused(), "Typing destination is not a verified text field");
+                            ensure!(focused(), "O destino da digitação não é um campo de texto verificado");
                         }
                     }
                     batch.extend_from_slice(ch.encode_utf16(&mut [0; 2]));
@@ -1033,7 +1033,7 @@ impl DesktopDriver for Native {
                     let current = top()?;
                     ensure!(
                         current.id == win.id && current.pid == win.pid && focused(),
-                        "Typing destination changed before Enter"
+                        "O destino da digitação mudou antes do Enter"
                     );
                     key(36, false, &[])?;
                 }

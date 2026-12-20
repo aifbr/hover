@@ -61,13 +61,26 @@ static LATEST_INLINE: LazyLock<Regex> = LazyLock::new(|| {
 ).unwrap()
 });
 
+static PT_FIRST: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+    r"(?i)^(?:(?:vá|vai|entre|abra|abre|acesse|use|pesquise|busque|procure)(?: no| o| pelo)? )?you ?tube(?:\.com)?\b[,: ]*(?:(?:e )?(?:pesquise(?: por)?|busque(?: por)?|procure(?: por)?|encontre|me mostre|mostre|toque|assista|coloque|abra|por) )?(.+)$"
+).unwrap()
+});
+static PT_LAST: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+    r"(?i)^(?:pesquise(?: por)?|busque(?: por)?|procure(?: por)?|encontre|me mostre|mostre|toque|assista|coloque|abra) (.+?) (?:no|do|pelo) you ?tube(?:\.com)?$"
+).unwrap()
+});
+
 impl VideoQuery {
     pub fn parse(text: &str) -> Option<Self> {
         let q = text.trim().trim_end_matches(['.', '!', '?']);
         let matches = FIRST
             .captures(q)
             .or_else(|| LAST.captures(q))
-            .or_else(|| LATEST_INLINE.captures(q))?;
+            .or_else(|| LATEST_INLINE.captures(q))
+            .or_else(|| PT_FIRST.captures(q))
+            .or_else(|| PT_LAST.captures(q))?;
         let query = matches[1].trim().trim_matches(['"', '“', '”']).trim();
         if query.is_empty()
             || query.len() > 480
@@ -96,10 +109,12 @@ impl VideoQuery {
             )
         } else {
             let terms = PERSON.replace(query, "").trim().to_owned();
-            let play = lower.starts_with("play ")
-                || lower.starts_with("watch ")
-                || lower.contains(" and play ")
-                || lower.contains(" and watch ");
+            let play = ["play ", "watch ", "toque ", "assista ", "coloque "]
+                .iter()
+                .any(|verb| lower.starts_with(verb))
+                || [" and play ", " and watch ", " e toque ", " e assista ", " e coloque "]
+                    .iter()
+                    .any(|verb| lower.contains(verb));
             (
                 terms,
                 if play {
@@ -120,6 +135,13 @@ impl VideoQuery {
                 "look for",
                 "and search",
                 "and find",
+                "e",
+                "por",
+                "pesquise",
+                "pesquise por",
+                "busque",
+                "procure",
+                "e pesquise",
             ]
             .contains(&terms.to_lowercase().as_str())
         {
@@ -475,6 +497,9 @@ mod tests {
             ("search YouTube for C++ & Rust", "C++ & Rust", false),
             ("Go on YouTube and search for AI agents", "AI agents", false),
             ("play piano music on youtube", "piano music", true),
+            ("abra o YouTube e pesquise por agentes de IA", "agentes de IA", false),
+            ("pesquise receitas de bolo no YouTube", "receitas de bolo", false),
+            ("toque música de piano no youtube", "música de piano", true),
         ] {
             let q = VideoQuery::parse(raw).unwrap_or_else(|| panic!("{raw}"));
             assert_eq!(q.terms, terms, "{raw}");

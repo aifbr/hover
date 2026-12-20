@@ -20,7 +20,7 @@ impl Run<'_> {
         self.ready().await?;
         ensure!(
             self.mode != Mode::Background,
-            "Background mode leaves desktop apps alone. Choose Safety to open this destination."
+            "O modo em segundo plano não mexe nos apps do desktop. Escolha Safety para abrir este destino."
         );
         let web = matches!(nav.destination, Destination::Url(_));
         if web {
@@ -30,7 +30,7 @@ impl Run<'_> {
             (!c.k.redactor.secret(nav.target())
                 || (nav.observed_post.is_some() && c.k.redactor.public_status(nav.target())))
                 && !nav.target().contains("[private]"),
-            "Remove private values from the destination"
+            "Remova os dados privados do destino"
         );
         let mut step = nav.step();
         step.valid()?;
@@ -50,7 +50,7 @@ impl Run<'_> {
                             "client_secret"
                         ]
                         .contains(&name.to_ascii_lowercase().as_str())),
-                "Remove credentials from the destination"
+                "Remova as credenciais do destino"
             );
         }
         // A launch has no pointer target. This frame is only for the policy and
@@ -89,25 +89,25 @@ impl Run<'_> {
             && !self.mode.bypasses_review(self.origin)
             && (!explicit || (web && crate::research::public_url(nav.target()).is_err()))
         {
-            verdict = Verdict::Confirm("Review the proposed destination".into());
+            verdict = Verdict::Confirm("Revise o destino proposto".into());
         }
         frame.clocks.safety = elapsed(start);
-        let in_app = nav.browser.map(|b| format!(" in {b}")).unwrap_or_default();
+        let in_app = nav.browser.map(|b| format!(" no {b}")).unwrap_or_default();
         let display = self.display.as_ref().map(|d| d.id);
         let on_display = self
             .display
             .as_ref()
-            .map(|d| format!(" on {}", short(&d.name, 60)))
+            .map(|d| format!(" em {}", short(&d.name, 60)))
             .unwrap_or_default();
         let proposal =
             c.k.redactor
-                .display(&format!("Open {}{in_app}{on_display}", nav.label));
+                .display(&format!("Abrir {}{in_app}{on_display}", nav.label));
         match verdict {
             Verdict::Preview => {
                 let reason = if self.mode == Mode::Guide {
-                    "Guide only"
+                    "Só guia"
                 } else {
-                    "Dry run"
+                    "Simulação"
                 };
                 self.log(
                     "preview",
@@ -118,7 +118,7 @@ impl Run<'_> {
                     None,
                 )?;
                 return Ok(Launch {
-                    value: json!({"message":format!("{reason} · {proposal}. No app opened."),"proposed":proposal,"needs_drive":self.mode==Mode::DryRun,"remaining":1}),
+                    value: json!({"message":format!("{reason} · {proposal}. Nenhum app aberto."),"proposed":proposal,"needs_drive":self.mode==Mode::DryRun,"remaining":1}),
                     pid: None,
                     preview: true,
                 });
@@ -130,7 +130,7 @@ impl Run<'_> {
                     label: proposal.clone(),
                     context: short(nav.target(), 360),
                     reason: reason.clone(),
-                    details: format!("Open {}{in_app}{on_display}", nav.target()),
+                    details: format!("Abrir {}{in_app}{on_display}", nav.target()),
                     probability: pick.external,
                     rect: frame.window.bounds,
                     expires: review_expiry(),
@@ -148,12 +148,12 @@ impl Run<'_> {
             }
             Verdict::Allow => {}
             Verdict::Block(why) => bail!("{why}"),
-            _ => bail!("Could not validate that destination."),
+            _ => bail!("Não foi possível validar esse destino."),
         }
         self.ready().await?;
         ensure!(
             std::env::var_os("REFLEXDESK_TARGET_PID").is_none(),
-            "This session is limited to the selected application"
+            "Esta sessão está limitada ao aplicativo selecionado"
         );
         let mut detail = String::new();
         let mut exact = None;
@@ -164,7 +164,7 @@ impl Run<'_> {
         {
             self.log(
                 "observed",
-                "Checking public YouTube results",
+                "Conferindo resultados públicos do YouTube",
                 &c.k.redactor.display(&query.terms),
                 None,
                 None,
@@ -184,11 +184,11 @@ impl Run<'_> {
                 nav.destination = Destination::Url(url);
                 detail =
                     c.k.redactor
-                        .display(&format!("Found “{}” by {}. ", video.title, video.creator));
-                nav.label = "YouTube video".into();
+                        .display(&format!("Encontrei “{}”, de {}. ", video.title, video.creator));
+                nav.label = "o vídeo do YouTube".into();
                 exact = Some(true);
             } else {
-                detail = "I couldn’t confirm an exact match. ".into();
+                detail = "Não consegui confirmar uma correspondência exata. ".into();
                 exact = Some(false);
             }
         }
@@ -198,11 +198,11 @@ impl Run<'_> {
         if display.is_some() {
             ensure!(
                 c.p.screen,
-                "Enable screen access to place a window on a specific display"
+                "Ative o acesso à tela para colocar uma janela em uma tela específica"
             );
             ensure!(
                 engine.device.permissions().accessibility,
-                "Allow Accessibility for AteliÃª to place the window"
+                "Permita Acessibilidade para o Ateliê posicionar a janela"
             );
             if web {
                 let dev = engine.device.clone();
@@ -225,7 +225,7 @@ impl Run<'_> {
                     && !latest.restricted
                     && !guard::private_window(&latest.window)
                     && guard::injection_region(&latest).is_none(),
-                "The source window changed. No destination opened."
+                "A janela de origem mudou. Nenhum destino aberto."
             );
         }
         let started = Instant::now();
@@ -237,11 +237,11 @@ impl Run<'_> {
         let post_browser = nav.observed_post;
         // Running on a blocking thread must not let a cancelled request launch later.
         tokio::task::spawn_blocking(move || {
-            ensure!(lock.live(ticket), "Stopped before launch");
+            ensure!(lock.live(ticket), "Interrompido antes de abrir");
             match destination {
                 Destination::Url(url) if post_browser.is_some() => dev.open_post(&url, browser),
                 Destination::Url(url) if display.is_some() => {
-                    dev.open_url_window(&url, browser.context("Choose a browser")?)
+                    dev.open_url_window(&url, browser.context("Escolha um navegador")?)
                 }
                 Destination::Url(url) => dev.open_url_in(&url, browser),
                 Destination::App(app) => dev.open_app(&app),
@@ -303,7 +303,7 @@ impl Run<'_> {
                 title: info.title.clone(),
                 ..Default::default()
             }) {
-                bail!("Private window excluded. I won’t inspect or repeat the launch.");
+                bail!("Janela privada excluída. Não vou inspecionar nem repetir a abertura.");
             }
             verified = !web
                 || ((read == Some(info.pid) || (auto_first && !info.document.is_empty()))
@@ -318,7 +318,7 @@ impl Run<'_> {
         }
         if let Some(display) = display {
             let info = observed.as_ref().filter(|_| verified).context(
-                "The app was opened but its window could not be verified for display placement",
+                "O app foi aberto, mas não foi possível verificar a janela para posicioná-la na tela",
             )?;
             self.ready().await?;
             self.check_drive_mode()?;
@@ -326,50 +326,50 @@ impl Run<'_> {
             let lock = engine.lock.clone();
             let (ticket, info) = (self.ticket, info.clone());
             tokio::task::spawn_blocking(move || {
-                ensure!(lock.live(ticket), "Stopped before placing the window");
+                ensure!(lock.live(ticket), "Interrompido antes de posicionar a janela");
                 dev.place_launch(display, &info)
             })
             .await??;
         }
         frame.clocks.feedback += elapsed(check);
         let active = observed.as_ref().map(|i| i.app.as_str());
-        let where_to = active.or(browser).unwrap_or("your default browser");
+        let where_to = active.or(browser).unwrap_or("seu navegador padrão");
         let message = match (&nav.destination, verified) {
             (Destination::Url(_), true) => {
-                format!("{detail}Opened {} in {where_to}{on_display}.", nav.label)
+                format!("{detail}Abri {} no {where_to}{on_display}.", nav.label)
             }
             (Destination::Url(_), false) => {
                 let reason = if can_read {
-                    " I couldn’t verify the page."
+                    " Não consegui verificar a página."
                 } else {
                     ""
                 };
-                format!("{detail}Sent {} to {where_to}.{reason}", nav.label)
+                format!("{detail}Enviei {} para o {where_to}.{reason}", nav.label)
             }
             (Destination::App(name), true) if display.is_some() => {
-                format!("Opened {name}{on_display}.")
+                format!("Abri {name}{on_display}.")
             }
-            (Destination::App(name), true) => format!("{name} is in front."),
+            (Destination::App(name), true) => format!("{name} está em primeiro plano."),
             (Destination::App(name), false) => {
-                format!("Asked the system to open {name}. I couldn’t confirm it came to the front.")
+                format!("Pedi ao sistema para abrir {name}. Não consegui confirmar que ficou em primeiro plano.")
             }
         };
         let reason = if verified {
             if display.is_some() {
-                "Requested display verified"
+                "Tela pedida verificada"
             } else if web {
-                "Document URL matched"
+                "URL do documento confere"
             } else {
-                "Application in front"
+                "Aplicativo em primeiro plano"
             }
         } else if active.is_some() {
-            "Browser in front. Page unconfirmed"
+            "Navegador em primeiro plano. Página não confirmada"
         } else {
-            "Launch requested. Window unconfirmed"
+            "Abertura solicitada. Janela não confirmada"
         };
         let label =
             c.k.redactor
-                .display(&format!("Open {}{in_app}", nav.target()));
+                .display(&format!("Abrir {}{in_app}", nav.target()));
         self.log(
             if verified { "verified" } else { "dispatched" },
             &label,
@@ -420,15 +420,15 @@ impl Run<'_> {
                         self.step += 1;
                         self.log(
                             "observed",
-                            "Opening customer reviews",
-                            "Matched product ID",
+                            "Abrindo avaliações de clientes",
+                            "ID do produto confere",
                             None,
                             None,
                             None,
                         )?;
                         let url = format!("{}#customerReviews", choice.url);
                         let mut next = Navigation::web(&url, browser);
-                        next.label = "Amazon customer reviews".into();
+                        next.label = "as avaliações de clientes da Amazon".into();
                         let receipt = Box::pin(self.launch(c, next, None, 0., true)).await?;
                         reviews_verified = receipt.value["verified"] == true;
                         review_target = Some(url);
@@ -437,7 +437,7 @@ impl Run<'_> {
                 }
             } else {
                 message = format!(
-                    "I couldn’t verify enough matching ratings to recommend one. {message}"
+                    "Não consegui verificar avaliações suficientes para recomendar um. {message}"
                 );
             }
         }

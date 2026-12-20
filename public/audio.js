@@ -37,13 +37,13 @@ export const savedMicMissing = (error) =>
 export function micError(error) {
   const text =
     {
-      NotAllowedError: 'Microphone access is off for AteliÃª. Allow Microphone in system settings, then start voice again.',
-      SecurityError: 'Microphone access is off for AteliÃª. Allow Microphone in system settings, then start voice again.',
-      NotFoundError: 'No microphone was found. Connect one, then start voice again.',
-      DevicesNotFoundError: 'No microphone was found. Connect one, then start voice again.',
-      OverconstrainedError: 'The selected microphone is not available. Choose another microphone in Connections.',
-      NotReadableError: 'The microphone is in use by another app or did not start. Close the other app, then start voice again.',
-      AbortError: 'The microphone did not start. Start voice again.',
+      NotAllowedError: 'O acesso ao microfone está desligado para o Ateliê. Permita Microfone nos ajustes do sistema e inicie a voz de novo.',
+      SecurityError: 'O acesso ao microfone está desligado para o Ateliê. Permita Microfone nos ajustes do sistema e inicie a voz de novo.',
+      NotFoundError: 'Nenhum microfone encontrado. Conecte um e inicie a voz de novo.',
+      DevicesNotFoundError: 'Nenhum microfone encontrado. Conecte um e inicie a voz de novo.',
+      OverconstrainedError: 'O microfone escolhido não está disponível. Escolha outro em Conexões.',
+      NotReadableError: 'O microfone está em uso por outro app ou não iniciou. Feche o outro app e inicie a voz de novo.',
+      AbortError: 'O microfone não iniciou. Inicie a voz de novo.',
     }[error?.name] || ''
   return text ? Object.assign(Error(text), { name: error.name, cause: error }) : error
 }
@@ -62,14 +62,14 @@ export class Conversation {
     this.muted = muted
     const epoch = ++this.epoch
     const realtime = prefs.voice === 'fish_realtime'
-    this.update('Calibrating microphone')
+    this.update('Calibrando microfone')
     try {
       const useInterface = nativeMic && prefs.direct_mic === true && !prefs.mic
       if (useInterface) {
         // No call timer or provider charges while macOS asks the first time.
         const granted = await this.send('direct_permission', {})
         if (epoch !== this.epoch) return
-        if (granted !== true) throw Error('Allow Microphone access for AteliÃª, then start voice again.')
+        if (granted !== true) throw Error('Permita o acesso ao Microfone para o Ateliê e inicie a voz de novo.')
       }
       const constraints = (device) => ({
         audio: {
@@ -94,7 +94,7 @@ export class Conversation {
           } catch (again) {
             throw micError(again)
           }
-          this.update('Saved microphone not found. Using the default one.')
+          this.update('Microfone salvo não encontrado. Usando o padrão.')
         }
       }
       if (epoch !== this.epoch) {
@@ -106,7 +106,7 @@ export class Conversation {
       media?.getAudioTracks?.()[0]?.addEventListener(
         'ended',
         () => {
-          if (epoch === this.epoch) this.end('Microphone disconnected')
+          if (epoch === this.epoch) this.end('Microfone desconectado')
         },
         { once: true },
       )
@@ -114,7 +114,7 @@ export class Conversation {
       // A stalled handshake or silent worklet must never retain the microphone.
       this.setupTimer = setTimeout(() => {
         if (epoch !== this.epoch || this.ready) return
-        this.end('Voice setup timed out')
+        this.end('A voz demorou demais para iniciar')
       }, 32_000)
       const request = crypto.randomUUID()
       this.id = request
@@ -138,13 +138,13 @@ export class Conversation {
       if (prefs.voice === 'fish') {
         const [{ startFish }, info] = await Promise.all([import('./fish-client.js'), joining])
         if (epoch !== this.epoch) return
-        this.update('Connecting to Fish')
+        this.update('Conectando ao Fish')
         const session = await startFish({
           sessionToken: info.token,
           deviceId: prefs.mic,
           microphone: false,
           invoke: (name, args, callId) => {
-            if (epoch !== this.epoch) throw Error('Voice session ended')
+            if (epoch !== this.epoch) throw Error('Sessão de voz encerrada')
             return this.send('voice_tool', { id: info.id, callId, name, args })
           },
           update: (event) => {
@@ -158,13 +158,13 @@ export class Conversation {
         this.fish = session
         await wait(WARM_MS - (performance.now() - warmAt))
         if (epoch !== this.epoch) return
-        this.update('Starting microphone')
+        this.update('Ligando microfone')
         // The SDK's first unmute otherwise opens a second device, which may
         // have different processing or permissions. Own this exact track until Stop.
         const input = media.getAudioTracks()[0]
         const room = session.getRoom()
         const participant = room?.localParticipant
-        if (!participant || input.readyState !== 'live') throw Error('Voice input disconnected')
+        if (!participant || input.readyState !== 'live') throw Error('Entrada de voz desconectada')
         input.enabled = !this.muted
         // Observe the exact published mic and subscribed reply tracks.
         // When direct_mic is active on the same AudioContext, tap the leveler
@@ -220,7 +220,7 @@ export class Conversation {
         const stream = (this.stream = new LiveInput((data) => {
           if (epoch !== this.epoch || this.muted) return
           this.send('voice_input', { id: this.id, kind: 'audio', value: bytes64(data) }).catch(() => {
-            if (epoch === this.epoch) this.end('Audio channel closed')
+            if (epoch === this.epoch) this.end('Canal de áudio fechado')
           })
         }))
         node.port.onmessage = ({ data }) => {
@@ -232,7 +232,7 @@ export class Conversation {
           if (!this.ready && stream.connected && elapsed >= (realtime ? TRANSIENT_MS : WARM_MS)) {
             clearTimeout(this.setupTimer)
             this.ready = true
-            this.update('Ready · speak now')
+            this.update('Pronto · pode falar')
           }
         }
         source.connect(node)
@@ -243,7 +243,7 @@ export class Conversation {
           if (muted) {
             clearTimeout(this.setupTimer)
             this.ready = true
-            this.update('Muted')
+            this.update('Mudo')
           }
         }
         return
@@ -251,7 +251,7 @@ export class Conversation {
       if (epoch === this.epoch) {
         clearTimeout(this.setupTimer)
         this.ready = true
-        this.update(muted ? 'Muted' : 'Listening')
+        this.update(muted ? 'Mudo' : 'Ouvindo')
       }
     } catch (error) {
       if (epoch === this.epoch) {
@@ -318,7 +318,7 @@ export class Conversation {
     const direct = (this.direct = { raw, context })
     await Promise.all([context.resume(), context.audioWorklet.addModule('./studio-input.js')])
     if (epoch !== this.epoch) return
-    if (!raw && inputRate !== context.sampleRate) throw Error('Unsupported microphone rate')
+    if (!raw && inputRate !== context.sampleRate) throw Error('Taxa do microfone não suportada')
     const leveler = (direct.leveler = new AudioWorkletNode(context, 'studio-input', {
       numberOfInputs: guard ? 2 : raw ? 1 : 0,
       outputChannelCount: [1],
@@ -328,7 +328,7 @@ export class Conversation {
     const lost = (reason) => {
       if (epoch === this.epoch) this.end(reason)
     }
-    leveler.onprocessorerror = () => lost('Check your microphone')
+    leveler.onprocessorerror = () => lost('Confira seu microfone')
     if (raw) context.createMediaStreamSource(raw).connect(leveler)
     else {
       let last = performance.now()
@@ -349,10 +349,10 @@ export class Conversation {
             leveler.port.postMessage(new Int16Array(data.buffer), [data.buffer])
           }
           if (block || muted) last = performance.now()
-          if (performance.now() - last > 2200) return lost('No sound from the audio interface')
+          if (performance.now() - last > 2200) return lost('Sem som da interface de áudio')
           direct.timer = setTimeout(pump, 20)
         } catch {
-          lost('Microphone input closed')
+          lost('Entrada do microfone fechada')
         } finally {
           pulling = false
         }
@@ -401,14 +401,14 @@ export class Conversation {
       case 'mode':
         if (this.ready && !this.muted)
           this.update(
-            { speaking: 'Speaking', thinking: 'Thinking', reconnecting: 'Reconnecting' }[e.mode] ||
-              'Listening',
+            { speaking: 'Falando', thinking: 'Pensando', reconnecting: 'Reconectando' }[e.mode] ||
+              'Ouvindo',
           )
         break
       case 'audio':
         if (this.player && !this.workflowReceipt) {
           this.player.push(e.data)
-          if (!this.muted) this.update('Speaking')
+          if (!this.muted) this.update('Falando')
         }
         break
       case 'workflow_receipt':
@@ -418,7 +418,7 @@ export class Conversation {
       case 'interrupt':
         this.cancelWorkflowReceipt()
         this.player?.stop()
-        if (!this.muted) this.update('Listening')
+        if (!this.muted) this.update('Ouvindo')
         break
       case 'requested_stop':
         if (!this.interrupt()) this.toggleMute().catch(() => {})
@@ -429,14 +429,14 @@ export class Conversation {
         // still audible. Signal the handoff when its last sample plays.
         const player = this.player
         const listen = () => {
-          if (this.open && !this.muted && this.player === player) this.update('Listening')
+          if (this.open && !this.muted && this.player === player) this.update('Ouvindo')
         }
         if (player) player.afterPlayback(listen)
         else listen()
         break
       }
       case 'ended':
-        this.end(e.message || 'Call ended')
+        this.end(e.message || 'Chamada encerrada')
         break
       case 'error':
         this.update(e.message)
@@ -456,16 +456,16 @@ export class Conversation {
   playWorkflowReceipt({ data }) {
     if (this.workflowReceipt) return
     if (!data || !this.player) {
-      if (!this.muted) this.update('Listening')
+      if (!this.muted) this.update('Ouvindo')
       return
     }
     const receipt = (this.workflowReceipt = {})
-    if (!this.muted) this.update('Speaking')
+    if (!this.muted) this.update('Falando')
     this.player.push(data, true)
     this.player.afterPlayback(() => {
       if (this.workflowReceipt !== receipt) return
       this.workflowReceipt = null
-      if (this.open && !this.muted) this.update('Listening')
+      if (this.open && !this.muted) this.update('Ouvindo')
     })
   }
   cancelWorkflowReceipt() {
@@ -475,7 +475,7 @@ export class Conversation {
     if (this.workflowReceipt) {
       this.cancelWorkflowReceipt()
       this.player?.stop()
-      if (!this.muted) this.update('Listening')
+      if (!this.muted) this.update('Ouvindo')
       return true
     }
     if (this.fish?.isSpeaking) {
@@ -484,7 +484,7 @@ export class Conversation {
     }
     if (this.player?.active()) {
       this.player.stop()
-      if (!this.muted) this.update('Listening')
+      if (!this.muted) this.update('Ouvindo')
       this.send('voice_input', { id: this.id, kind: 'end', value: '' }).catch(() => {})
       return true
     }
@@ -512,16 +512,16 @@ export class Conversation {
       if (epoch !== this.epoch) return
       if (raw) raw.enabled = !muted
       this.muted = muted
-      this.update(muted ? 'Muted' : 'Listening')
+      this.update(muted ? 'Mudo' : 'Ouvindo')
     } catch (error) {
       // If a mute request fails, stop sending microphone audio.
-      if (epoch === this.epoch && muted) await this.end('Microphone stopped')
+      if (epoch === this.epoch && muted) await this.end('Microfone parado')
       throw error
     } finally {
       if (epoch === this.epoch) this.changingMute = false
     }
   }
-  async end(reason = 'Voice off') {
+  async end(reason = 'Voz desligada') {
     if (!this.open) return
     this.open = false
     this.epoch++
