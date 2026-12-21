@@ -4873,3 +4873,34 @@ body.live #session[data-view='voice'] .talk .mic:hover:not(:disabled) {
   .voice-tools-empty .tool-orbit { display: none; }
   #voice-tool-list { max-height: 40vh; flex-basis: auto; }
 }
+.sketch.barro {
+  width: auto;
+  height: 132px;
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 28px #bbff4014);
+}
+#stage-empty .sketch.barro { width: auto; height: 104px; }
+#research #results > .empty .sketch.barro { width: auto; height: 112px; }
+.intro:has(.barro-guide) {
+  grid-template-columns: 112px minmax(0, 1fr);
+  column-gap: 8px;
+}
+.intro > :not(.barro-guide) { grid-column: 2; }
+.barro-guide {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  align-self: center;
+  width: 112px;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+@media (max-height: 700px) {
+  .sketch.barro { width: auto; height: 96px; }
+}
+@media (max-width: 640px) {
+  .intro:has(.barro-guide) { grid-template-columns: minmax(0, 1fr); }
+  .intro > :not(.barro-guide) { grid-column: 1; }
+  .barro-guide { display: none; }
+}

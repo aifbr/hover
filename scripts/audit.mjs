@@ -387,6 +387,7 @@ const run = async (engine) => {
             '.css': 'text/css',
             '.woff2': 'font/woff2',
             '.svg': 'image/svg+xml',
+            '.webp': 'image/webp',
           }[extname(file)],
         })
       })

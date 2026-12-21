@@ -100,10 +100,19 @@ const clocks = `<div class="clock-board">${Object.entries(clockNames)
       `<div class="clock" data-clock="${k}"><div class="clock-meta"><span>${v}</span><b>···</b></div><div class="rail"><i></i></div></div>`,
   )
   .join('')}</div>`
-const illustration = { database: 'sphere', stack: 'notes', 'lock-key': 'plane', 'image-square': 'hills' }
+const barro = {
+  database: 'cocando-cabeca',
+  stack: 'tijolo-asa',
+  'lock-key': 'pesando-tijolos',
+  'image-square': 'assentando-tijolo',
+  'chat-circle-text': 'neutro',
+  microphone: 'convite',
+  'cursor-click': 'neutro',
+}
 const empty = (symbol, title, body) => {
-  const art = illustration[symbol]
-  return `<div class="empty">${art ? `<img src="./${art}.svg" loading="lazy" alt="" class="sketch">` : icon(symbol)}<b>${title}</b><p>${body}</p></div>`
+  const pose = barro[symbol]
+  const art = pose ? `<img src="./barro-${pose}.webp" loading="lazy" alt="" class="sketch barro">` : icon(symbol)
+  return `<div class="empty">${art}<b>${title}</b><p>${body}</p></div>`
 }
 const field = (prompt) =>
   `<input id="goal" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" maxlength="4000" aria-label="Comando" placeholder="${prompt}" required>`
@@ -201,6 +210,7 @@ const header = (label, hint, extra = '') =>
   `<header class="section-head"><div><h1>${label}</h1><p>${hint}</p></div>${extra}</header>`
 
 const setup = `<section class="intro" id="setup" hidden>
+    <img class="barro-guide" src="./barro-convite.webp" alt="" width="132" height="132">
     <div class="intro-head"><h2>Configuração rápida</h2><button class="quiet" data-tab="connections">Escolher um modelo ${icon('arrow-right')}</button><button data-action="skip" class="quiet">Pular por agora</button></div>
     <div class="intro-row">${icon('monitor')}<div><strong>Controlar este computador</strong><p id="access-hint"></p></div><div class="button-row" id="access-steps"></div></div>
     <div class="intro-row">${icon('lightning')}<div><strong>Executar sem perguntar</strong><p>Executa ações digitadas e por voz sem perguntar, inclusive compras. Compartilha os rótulos da janela ativa com seu modelo.</p></div><button class="primary" data-action="start-yolo">Usar YOLO</button></div>
