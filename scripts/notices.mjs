@@ -16,8 +16,8 @@ const packages = [
   'punycode.js',
   'uc.micro',
   '@phosphor-icons/core',
-  '@fontsource-variable/playfair-display',
-  '@fontsource/ibm-plex-sans',
+  '@fontsource-variable/funnel-display',
+  '@fontsource-variable/source-sans-3',
   '@fontsource/ibm-plex-mono',
 ]
 
@@ -37,7 +37,8 @@ export function notices() {
               // Both faces have the same owner. Retain the attribution once and
               // the complete OFL without the font index's project links.
               const [index, ...license] = terms.split('\n')
-              const owners = [...new Set(index.match(/Copyright \d{4} The [a-z ]+ Project Authors/gi))]
+              const authors = [...new Set(index.match(/Copyright \d{4} The [a-z ]+ Project Authors/gi))]
+              const owners = authors.length ? authors : index.trim() ? [index.trim()] : []
               if (owners.length !== 1 || !terms.includes('SIL Open Font License'))
                 throw Error('Check font attribution for ' + name)
               terms = [owners[0], ...license].join('\n')

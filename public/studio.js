@@ -18,7 +18,7 @@ function layer(ctx, item, w, h) {
   ctx.shadowBlur = 8
   ctx.shadowColor = '#0009'
   if (kind === 'text') {
-    ctx.font = '600 68px "IBM Plex Sans", sans-serif'
+    ctx.font = '600 68px "Source Sans 3", sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = '#fff'

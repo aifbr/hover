@@ -63,15 +63,14 @@ for (const [name, source] of Object.entries(illustrations)) {
   if (/NaN|undefined|Infinity/.test(source)) throw Error('Invalid artwork in ' + name)
   await writeFile(join(dist, name + '.svg'), source)
 }
-for (const face of ['normal', 'italic'])
+await copyFile(
+  'node_modules/@fontsource-variable/funnel-display/files/funnel-display-latin-wght-normal.woff2',
+  join(dist, 'display.woff2'),
+)
+for (const [face, out] of [['normal', 'sans'], ['italic', 'sans-italic']])
   await copyFile(
-    'node_modules/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-' + face + '.woff2',
-    join(dist, 'display-' + face + '.woff2'),
-  )
-for (const weight of [400, 500, 600])
-  await copyFile(
-    'node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-' + weight + '-normal.woff2',
-    join(dist, 'plex-sans-' + weight + '.woff2'),
+    'node_modules/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-' + face + '.woff2',
+    join(dist, out + '.woff2'),
   )
 for (const weight of [400, 500])
   await copyFile(

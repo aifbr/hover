@@ -1,11 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <rect x="82" y="82" width="860" height="860" rx="204" fill="#000000"/>
+  <defs>
+    <radialGradient id="gloss" cx=".3" cy=".18" r=".95">
+      <stop stop-color="#e4ff9e"/><stop offset=".45" stop-color="#bbff40"/><stop offset="1" stop-color="#7fcf12"/>
+    </radialGradient>
+  </defs>
+  <rect x="82" y="82" width="860" height="860" rx="214" fill="url(#gloss)"/>
   <g transform="translate(82 82) scale(17.9167) translate(24 24) scale(0.72) translate(-24 -24)">
-    <g fill="none" stroke-width="5" stroke-linecap="round">
-      <path d="M5 24h13" stroke="#F4F3F0"/>
-      <path d="M18 24c5 0 6-5 10-8" stroke="#F4F3F0" opacity=".35"/>
-      <path id="cursor" d="M18 24c8 0 8 12 16 12h8" stroke="#C2683A"/>
+    <g fill="none" stroke-width="5.4" stroke-linecap="round">
+      <path d="M5 24h13" stroke="#080b04"/>
+      <path d="M18 24c5 0 6-5 10-8" stroke="#080b04" opacity=".3"/>
+      <path id="cursor" d="M18 24c8 0 8 12 16 12h8" stroke="#080b04"/>
     </g>
-    <path d="M41 30l8 6-8 6z" fill="#C2683A"/>
+    <path d="M41 30l8 6-8 6z" fill="#080b04"/>
   </g>
 </svg>
