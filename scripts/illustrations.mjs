@@ -5,7 +5,7 @@ const q = (n) => Number(n.toFixed(2))
 function glint(x, y, size = 1) {
   return `<path transform="translate(${x} ${y}) scale(${size})" stroke="none" fill="#383840" d="M0 -6Q.6 -.8 5 0Q.6 .8 0 6Q-.6 .8 -5 0Q-.6 -.8 0 -6"/>`
 }
-function frame(body, ink = '#383840', edge = '#c4f471') {
+function frame(body, ink = '#383840', edge = '#cf8963') {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 124" width="240" height="124">
 <defs>
 <linearGradient id="metal" gradientUnits="userSpaceOnUse" x1="64" x2="174" y1="15" y2="101">
@@ -36,15 +36,15 @@ ${draw(13, (_, a) => {
 <circle cx="181" cy="77" r="3.8" fill="#383840" stroke="#383840" stroke-width=".6"/>
 </g>${glint(63, 44, 1.1) + glint(164, 19, 0.68) + glint(136, 54, 0.68)}`,
   '#383840',
-  '#c4f471',
+  '#cf8963',
 )
 const notes = frame(`
 ${draw(
   3,
   (i) => `<g transform="translate(0 ${(2 - i) * 15})">
-<path d="M66 43 120 17 174 43 174 54 120 80 66 54Z" fill="#c4f471"/>
+<path d="M66 43 120 17 174 43 174 54 120 80 66 54Z" fill="#cf8963"/>
 ${draw(4, (k) => `<path d="M67 ${44 + 2.6 * k} 120 ${70 + 2.6 * k} 173 ${44 + 2.6 * k}" stroke-width=".7" opacity=".75"/>`)}
-<path d="M66 43 120 17 174 43 120 69Z" fill="#c4f471"/>
+<path d="M66 43 120 17 174 43 120 69Z" fill="#cf8963"/>
 <path d="M66 43 120 17 174 43 120 69Z" fill="url(#shade)" stroke-width="1.3"/>
 </g>`,
 )}
@@ -60,7 +60,7 @@ ${draw(7, (i) => `<path d="M${106 + i * 1.6} ${65 + i * 0.55}l${q(-3 + i * 0.22)
 <path d="m121 88-13 11m8-4-6 5" opacity=".55"/>
 ${glint(77, 30, 0.85) + glint(171, 83, 0.65)}`,
   '#383840',
-  '#c4f471',
+  '#cf8963',
 )
 const hills = frame(`
 <circle cx="137" cy="46" r="23" fill="url(#shade)"/>
@@ -95,11 +95,11 @@ function timbre(mode) {
   return frame(
     `${polar ? loops : curve}${polar ? '<path d="M35 62h23l3-4 3 9 3-5h12m82 0h10l3-5 3 9 3-4h25" opacity=".75"/>' : ''}${glint(62, 28, 0.9) + glint(182, 84, 0.63)}`,
     ...(mode === 'fish'
-      ? ['#383840', '#c4f471']
+      ? ['#383840', '#cf8963']
       : mode === 'duplex'
-        ? ['#383840', '#c4f471']
+        ? ['#383840', '#cf8963']
         : mode === 'gemini4'
-          ? ['#383840', '#c4f471']
+          ? ['#383840', '#cf8963']
           : []),
   )
 }

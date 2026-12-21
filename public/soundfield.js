@@ -16,23 +16,23 @@ const CHANNEL_PALETTES = {
     rest: [214, 211, 204],
   },
   output: {
-    top: [236, 255, 196],
-    mid: [187, 255, 64],
-    bot: [120, 176, 24],
-    glow: [187, 255, 64],
-    rest: [214, 245, 160],
+    top: [244, 220, 207],
+    mid: [209, 111, 59],
+    bot: [135, 79, 49],
+    glow: [209, 111, 59],
+    rest: [216, 165, 138],
   },
 }
 
 const azure = [
-  [0, '#b6f15100'], [0.09, '#b6f15132'], [0.19, '#b6f151bb'], [0.31, '#acef39'],
-  [0.38, '#acef39'], [0.48, '#b6f151'], [0.56, '#b6f1518c'], [0.67, '#acef39'],
-  [0.75, '#c4f471'], [0.86, '#b6f151ac'], [0.96, '#b6f15129'], [1, '#b6f15100'],
+  [0, '#c7754800'], [0.09, '#c7754832'], [0.19, '#c77548bb'], [0.31, '#bb673a'],
+  [0.38, '#bb673a'], [0.48, '#c77548'], [0.56, '#c775488c'], [0.67, '#bb673a'],
+  [0.75, '#cf8963'], [0.86, '#c77548ac'], [0.96, '#c7754829'], [1, '#c7754800'],
 ]
 const pearl = [
-  [0, '#b6f15100'], [0.12, '#b6f15134'], [0.27, '#c4f4718a'], [0.38, '#acef39'],
-  [0.49, '#b6f151c2'], [0.58, '#b6f1513e'], [0.69, '#c4f471db'], [0.78, '#acef39'],
-  [0.89, '#c4f47178'], [1, '#b6f15100'],
+  [0, '#c7754800'], [0.12, '#c7754834'], [0.27, '#cf89638a'], [0.38, '#bb673a'],
+  [0.49, '#c77548c2'], [0.58, '#c775483e'], [0.69, '#cf8963db'], [0.78, '#bb673a'],
+  [0.89, '#cf896378'], [1, '#c7754800'],
 ]
 
 const cacheMap = new WeakMap()
@@ -47,9 +47,9 @@ function getCache(canvas, g, w, h, d, style) {
   let c = cacheMap.get(canvas)
   if (c && c.w === w && c.h === h && c.d === d && c.style === style) return c
   const glow = g.createRadialGradient(0.54, 0.48, 0, 0.54, 0.48, 0.47)
-  glow.addColorStop(0, '#acef3931')
-  glow.addColorStop(0.5, '#acef3918')
-  glow.addColorStop(1, '#acef3900')
+  glow.addColorStop(0, '#bb673a31')
+  glow.addColorStop(0.5, '#bb673a18')
+  glow.addColorStop(1, '#bb673a00')
   const frontGrad = g.createLinearGradient(0, 0, w, 0)
   for (const [position, color] of azure) frontGrad.addColorStop(position, color)
   const backGrad = g.createLinearGradient(0, 0, w, 0)
@@ -64,7 +64,7 @@ function getCache(canvas, g, w, h, d, style) {
       dg.setTransform(d, 0, 0, d, 0, 0)
       let seed = 871
       const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
-      dg.fillStyle = '#b8f156'
+      dg.fillStyle = '#c7784d'
       for (let i = 0; i < 610; i++) {
         const x = random()
         const alpha = Math.sin(x * Math.PI) ** 2
