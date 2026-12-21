@@ -7,7 +7,7 @@ async fn gws(args: &[&str], params: Value) -> Result<Value> {
     let mut c = cli("gws")?;
     c.args(args).arg("--params").arg(params.to_string());
     let raw = pipe(c, "", 22).await?;
-    serde_json::from_str(&raw).context("Sign in with the Workspace CLI first")
+    serde_json::from_str(&raw).context("Entre com o Workspace CLI primeiro")
 }
 pub async fn calendar() -> Result<Value> {
     use time::format_description::well_known::Rfc3339;
@@ -19,7 +19,7 @@ pub async fn calendar() -> Result<Value> {
 async fn headers(id: &str) -> Result<Value> {
     ensure!(
         id.len() < 120 && id.chars().all(|c| c.is_ascii_alphanumeric()),
-        "Invalid message ID"
+        "ID de mensagem inválido"
     );
     let m=gws(&["gmail","users","messages","get"],json!({"userId":"me","id":id,"format":"metadata","metadataHeaders":["From","Subject","Message-ID","Date"]})).await?;
     let value = |key: &str| {
@@ -65,7 +65,7 @@ pub async fn draft(id: &str, body: &str) -> Result<Value> {
     let body = body.trim();
     ensure!(
         !body.is_empty() && body.len() < 32000,
-        "Enter a short reply"
+        "Digite uma resposta curta"
     );
     let msg = headers(id).await?;
     let field = |n: &str| msg[n].as_str().unwrap_or("");
@@ -91,7 +91,7 @@ pub async fn draft(id: &str, body: &str) -> Result<Value> {
         || !valid_reply
         || !valid_thread
     {
-        bail!("Cannot verify reply address or thread")
+        bail!("Não foi possível verificar o endereço ou a conversa da resposta")
     }
     let raw_subject = field("subject").trim();
     let subject = if raw_subject.to_ascii_lowercase().starts_with("re:") {
@@ -101,7 +101,7 @@ pub async fn draft(id: &str, body: &str) -> Result<Value> {
     };
     ensure!(
         !subject.starts_with('-') && !subject.chars().any(|c| c.is_control()),
-        "Invalid subject"
+        "Assunto inválido"
     );
     let mut file = tempfile::NamedTempFile::new()?;
     file.write_all(body.as_bytes())?;
@@ -128,7 +128,7 @@ pub async fn draft(id: &str, body: &str) -> Result<Value> {
     let response: Value = serde_json::from_str(&pipe(c, "", 35).await?)?;
     let draft_id = response["id"]
         .as_str()
-        .context("Draft ID unavailable. Check Drafts before retrying.")?;
+        .context("ID do rascunho indisponível. Verifique os Rascunhos antes de tentar de novo.")?;
     let readback = gws(
         &["gmail", "users", "drafts", "get"],
         json!({"userId":"me","id":draft_id,"format":"full"}),
@@ -140,7 +140,7 @@ pub async fn draft(id: &str, body: &str) -> Result<Value> {
             .as_array()
             .is_some_and(|v| v.iter().any(|x| x == "DRAFT"))
             && m["threadId"] == msg["thread"],
-        "Check Drafts. Could not verify the saved thread."
+        "Verifique os Rascunhos. Não foi possível verificar a conversa salva."
     );
     verify_parts(&m["payload"])?;
     Ok(json!({"draft":true,"to":address,"subject":subject,"body":body,"thread":field("thread")}))
@@ -178,7 +178,7 @@ fn verify_parts(payload: &Value) -> Result<()> {
     }
     ensure!(
         plain && html,
-        "Check the saved draft formatting before continuing"
+        "Verifique a formatação do rascunho salvo antes de continuar"
     );
     Ok(())
 }

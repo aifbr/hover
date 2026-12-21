@@ -59,19 +59,24 @@ const html = (await readFile('public/index.html', 'utf8')).replace(
 await writeFile(join(dist, 'index.html'), html)
 await writeFile(join(dist, 'brand.svg'), svg)
 await copyFile('public/firecrawl.png', join(dist, 'firecrawl.png'))
+for (const file of await readdir('public/barro')) await copyFile(join('public/barro', file), join(dist, 'barro-' + file))
 for (const [name, source] of Object.entries(illustrations)) {
   if (/NaN|undefined|Infinity/.test(source)) throw Error('Invalid artwork in ' + name)
   await writeFile(join(dist, name + '.svg'), source)
 }
-for (const folder of ['geist', 'geist-mono'])
+await copyFile(
+  'node_modules/@fontsource-variable/funnel-display/files/funnel-display-latin-wght-normal.woff2',
+  join(dist, 'display.woff2'),
+)
+for (const [face, out] of [['normal', 'sans'], ['italic', 'sans-italic']])
   await copyFile(
-    'node_modules/@fontsource-variable/' + folder + '/files/' + folder + '-latin-wght-normal.woff2',
-    join(dist, folder + '.woff2'),
+    'node_modules/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-' + face + '.woff2',
+    join(dist, out + '.woff2'),
   )
-for (const face of ['normal', 'italic'])
+for (const weight of [400, 500])
   await copyFile(
-    'node_modules/@fontsource-variable/newsreader/files/newsreader-latin-standard-' + face + '.woff2',
-    join(dist, 'display-' + face + '.woff2'),
+    'node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-' + weight + '-normal.woff2',
+    join(dist, 'plex-mono-' + weight + '.woff2'),
   )
 const cssOut = await transform(await readFile('public/app.css', 'utf8'), {
   loader: 'css',

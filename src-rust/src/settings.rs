@@ -36,9 +36,9 @@ pub async fn request(req: RequestBuilder, provider: &str) -> Result<Value> {
             anyhow!(
                 "{provider} {}",
                 if e.is_timeout() {
-                    "timed out"
+                    "excedeu o tempo limite"
                 } else {
-                    "could not connect"
+                    "não conseguiu conectar"
                 }
             )
         })?;
@@ -46,15 +46,15 @@ pub async fn request(req: RequestBuilder, provider: &str) -> Result<Value> {
     if !status.is_success() {
         // Never mirror error bodies. A gateway may echo keys or private prompts.
         let why = match status.as_u16() {
-            401 if provider == "Anthropic API" => "Update the Anthropic API key in Connections, or choose Claude subscription to use your CLI sign-in",
-            401 | 403 => "Check your credentials or access",
-            402 => "Check available credit",
-            429 => "Rate limited, try again later",
-            400 | 422 => "The service rejected this request",
-            409 => "Check the published version",
-            _ => "Request failed",
+            401 if provider == "Anthropic API" => "Atualize a chave de API da Anthropic em Conexões ou escolha a assinatura do Claude para usar seu login da CLI",
+            401 | 403 => "Verifique suas credenciais ou seu acesso",
+            402 => "Verifique o crédito disponível",
+            429 => "Limite de requisições atingido, tente mais tarde",
+            400 | 422 => "O serviço recusou este pedido",
+            409 => "Verifique a versão publicada",
+            _ => "O pedido falhou",
         };
-        bail!("{provider} returned {status}. {why}")
+        bail!("{provider} retornou {status}. {why}")
     }
     let gzipped = response
         .headers()
@@ -69,11 +69,11 @@ pub async fn request(req: RequestBuilder, provider: &str) -> Result<Value> {
     while let Some(part) = response
         .chunk()
         .await
-        .map_err(|_| anyhow!("{provider} incomplete reply"))?
+        .map_err(|_| anyhow!("{provider}: resposta incompleta"))?
     {
         ensure!(
             bytes.len() + part.len() < LIMIT,
-            "{provider} response too large"
+            "{provider}: resposta grande demais"
         );
         bytes.extend_from_slice(&part);
     }
@@ -83,7 +83,7 @@ pub async fn request(req: RequestBuilder, provider: &str) -> Result<Value> {
         decoder
             .read_to_end(&mut out)
             .map_err(|_| anyhow!("{provider} returned invalid gzip"))?;
-        ensure!(out.len() < LIMIT, "{provider} response too large");
+        ensure!(out.len() < LIMIT, "{provider}: resposta grande demais");
         out
     } else {
         bytes
@@ -133,25 +133,25 @@ pub fn api_base(raw: &str, local: bool, protocol: Protocol) -> Result<String> {
         raw.len() <= 1024
             && !raw.contains(['\\', '@'])
             && !raw.chars().any(|c| c.is_control() || c.is_whitespace()),
-        "Enter a server URL without spaces or credentials"
+        "Informe uma URL de servidor sem espaços nem credenciais"
     );
-    let u = reqwest::Url::parse(raw).context("Invalid provider URL")?;
+    let u = reqwest::Url::parse(raw).context("URL do provedor inválida")?;
     ensure!(
         u.username().is_empty()
             && u.password().is_none()
             && u.query().is_none()
             && u.fragment().is_none()
             && u.host_str().is_some(),
-        "Use a server base URL without credentials"
+        "Use uma URL base de servidor sem credenciais"
     );
     if local {
         ensure!(
             matches!(u.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"))
                 && matches!(u.scheme(), "http" | "https"),
-            "Local models must run on loopback"
+            "Modelos locais precisam rodar em loopback"
         );
     } else {
-        ensure!(u.scheme() == "https", "Remote models require HTTPS");
+        ensure!(u.scheme() == "https", "Modelos remotos exigem HTTPS");
         let host = u
             .host_str()
             .unwrap_or("")
@@ -188,7 +188,7 @@ pub fn api_base(raw: &str, local: bool, protocol: Protocol) -> Result<String> {
                 });
         ensure!(
             !blocked_host,
-            "Remote models cannot target loopback or private network addresses"
+            "Modelos remotos não podem apontar para loopback nem para endereços de rede privada"
         );
     }
     let origin = &u.as_str()[..u.as_str().len() - u.path().len()];
@@ -368,7 +368,7 @@ impl Prefs {
     pub fn require_network(&self) -> Result<()> {
         ensure!(
             !self.local_only,
-            "Device only is on. Turn it off in Providers to contact a cloud service."
+            "Só no dispositivo está ativado. Desative em Conexões para acessar um serviço na nuvem."
         );
         Ok(())
     }
@@ -380,23 +380,23 @@ impl Prefs {
                     && self.voice == Speech::Text
                     && !self.embedding
                     && !self.workspace,
-                "Device only requires Local, Text only, local search and model targeting"
+                "Só no dispositivo exige Local, Só texto, busca local e seleção de modelo local"
             );
             ensure!(
                 !self.local_model.to_ascii_lowercase().ends_with("cloud"),
-                "Choose a local model for Device only"
+                "Escolha um modelo local para Só no dispositivo"
             );
         }
         api_base(&self.local_url, true, self.local_protocol)?;
         api_base(&self.compatible_url, false, self.compatible_protocol)?;
         ensure!(
             valid_profile(&self.claude_profile) && valid_profile(&self.codex_profile),
-            "Profile names need lowercase letters, numbers, underscores or hyphens"
+            "Nomes de perfil precisam de letras minúsculas, números, sublinhados ou hífens"
         );
         for name in [&self.codex_model, &self.claude_model] {
             ensure!(
                 name.is_empty() || valid_model(name),
-                "Enter a valid subscription model ID"
+                "Informe um ID de modelo de assinatura válido"
             );
         }
         for name in [
@@ -405,15 +405,15 @@ impl Prefs {
             &self.local_model,
             &self.compatible_model,
         ] {
-            ensure!(valid_model(name), "Enter a valid model ID");
+            ensure!(valid_model(name), "Informe um ID de modelo válido");
         }
         ensure!(
             self.budget.is_finite() && self.budget >= 0.0 && self.budget <= 10000.0,
-            "Invalid Decision budget"
+            "Orçamento do Decision inválido"
         );
         ensure!(
             self.gemini_locale.is_empty() || crate::voice::catalog::locale(&self.gemini_locale),
-            "Choose a supported voice locale"
+            "Escolha um idioma de voz suportado"
         );
         for v in [
             &self.agent_id,
@@ -425,18 +425,18 @@ impl Prefs {
                 v.len() <= 130
                     && v.chars()
                         .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_')),
-                "Invalid identifier"
+                "Identificador inválido"
             )
         }
         ensure!(
             self.display_name.chars().count() <= 32
                 && !self.display_name.chars().any(char::is_control)
                 && self.timezone.len() <= 64,
-            "Invalid local profile"
+            "Perfil local inválido"
         );
         ensure!(
             serde_json::to_vec(self)?.len() <= 8192,
-            "Settings too large"
+            "Configurações grandes demais"
         );
         Ok(())
     }
@@ -528,7 +528,7 @@ mod vault {
         None
     }
     pub fn set(_: &str, _: &str) -> Result<()> {
-        bail!("OS credential storage unavailable")
+        bail!("Armazenamento de credenciais do sistema indisponível")
     }
 }
 
@@ -551,7 +551,7 @@ pub fn isolated_dir() -> Option<PathBuf> {
     let path = PathBuf::from(raw);
     assert!(
         path.is_absolute(),
-        "HOVER_DATA_DIR must be an absolute path"
+        "HOVER_DATA_DIR precisa ser um caminho absoluto"
     );
     Some(path)
 }
@@ -767,12 +767,12 @@ impl Keys {
         self.values
             .get(n)
             .map(|s| s.as_str())
-            .ok_or_else(|| anyhow!("Connect {n} in Connections"))
+            .ok_or_else(|| anyhow!("Conecte {n} em Conexões"))
     }
     pub fn save(n: &str, s: &str, p: &Prefs) -> Result<Self> {
         ensure!(
             SERVICES.contains(&n) && s.len() <= 2048 && !s.chars().any(char::is_whitespace),
-            "Invalid credential"
+            "Credencial inválida"
         );
         let key = if n == "compatible" {
             Self::endpoint_vault(&api_base(&p.compatible_url, false, p.compatible_protocol)?)
@@ -780,7 +780,7 @@ impl Keys {
             n.to_owned()
         };
         vault::set(&key, s)
-            .map_err(|_| anyhow!("Could not save the key in your system credential store"))?;
+            .map_err(|_| anyhow!("Não foi possível salvar a chave no armazenamento de credenciais do sistema"))?;
         Self::for_prefs(true, p)
     }
 }
@@ -790,7 +790,7 @@ pub fn save_prefs(dir: &Path, p: &Prefs, keys: &Keys) -> Result<()> {
     let data = serde_json::to_string_pretty(p)?;
     ensure!(
         !keys.redactor.secret(&data),
-        "Keep credentials out of preferences"
+        "Deixe as credenciais fora das preferências"
     );
     let tmp = tempfile::NamedTempFile::new_in(dir)?;
     fs::write(tmp.path(), data)?;

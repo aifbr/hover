@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 def verify(path, source):
-    files = {p.suffix: p for p in (path / "Hover").iterdir()}
+    files = {p.suffix: p for p in (path / "Atelie").iterdir()}
     assert set(files) == {".json", ".ndjson", ".csv", ".tsv"}
     dataset = json.loads(files[".json"].read_bytes())
     with files[".ndjson"].open(encoding="utf-8") as stream:

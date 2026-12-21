@@ -34,13 +34,13 @@ impl Results {
     pub fn insert(&mut self, data: Dataset, origin: Origin) -> Result<Value> {
         ensure!(
             !data.rows.is_empty() && data.rows.iter().all(Value::is_object),
-            "No table to display"
+            "Nenhuma tabela para mostrar"
         );
         ensure!(
             data.rows.len() <= 10_000
                 && table_columns(&data.rows).len() <= 64
                 && serde_json::to_vec(&data)?.len() <= 4_000_000,
-            "Too much data. Choose fewer pages or columns."
+            "Dados demais. Escolha menos páginas ou colunas."
         );
         self.serial += 1;
         let mut value = serde_json::to_value(data)?;
@@ -56,7 +56,7 @@ impl Results {
             .iter()
             .find(|v| v["id"] == id)
             .cloned()
-            .context("That table expired. Choose one of the five most recent results.")
+            .context("Essa tabela expirou. Escolha um dos cinco resultados mais recentes.")
     }
     pub(crate) fn attach_summary(&mut self, id: &str, summary: &str) {
         if let Some(value) = self.recent.iter_mut().find(|value| value["id"] == id) {
@@ -76,17 +76,17 @@ pub struct Research<'a> {
     pub keys: &'a Keys,
 }
 pub fn public_url(raw: &str) -> Result<Url> {
-    let url = Url::parse(raw).context("Enter a public URL")?;
+    let url = Url::parse(raw).context("Informe uma URL pública")?;
     ensure!(
         matches!(url.scheme(), "https" | "http")
             && url.username().is_empty()
             && url.password().is_none()
             && url.port().is_none(),
-        "Only public web pages are supported"
+        "Só páginas públicas da web são suportadas"
     );
     let host = url
         .domain()
-        .context("Use a public domain name")?
+        .context("Use um nome de domínio público")?
         .trim_end_matches('.');
     ensure!(
         host.contains('.')
@@ -102,7 +102,7 @@ pub fn public_url(raw: &str) -> Result<Url> {
             ]
             .iter()
             .any(|s| host.ends_with(s)),
-        "Private addresses cannot be researched"
+        "Endereços privados não podem ser pesquisados"
     );
     ensure!(
         !url.query_pairs().any(|(k, _)| [
@@ -116,7 +116,7 @@ pub fn public_url(raw: &str) -> Result<Url> {
             "code"
         ]
         .contains(&k.to_ascii_lowercase().as_str())),
-        "Remove credentials from the URL"
+        "Remova as credenciais da URL"
     );
     Ok(url)
 }
@@ -178,12 +178,12 @@ pub fn column_schema(columns: &str) -> Result<Value> {
                 && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
                 && !matches!(key.as_str(), "source" | "constructor" | "prototype")
                 && !keys.contains(&key),
-            "Use unique column names starting with a letter. Source is included."
+            "Use nomes de coluna únicos que comecem com uma letra. A fonte já está incluída."
         );
         props[&key] = json!({"type":"string"});
         keys.push(key);
     }
-    ensure!(keys.len() <= 12, "Choose up to 12 columns");
+    ensure!(keys.len() <= 12, "Escolha até 12 colunas");
     Ok(
         json!({"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":props,"required":keys}}},"required":["items"]}),
     )
@@ -218,7 +218,7 @@ pub fn rows(pages: &[Value]) -> Vec<Value> {
                 continue;
             }
             vec![
-                json!({"title":page["title"].as_str().or(page["metadata"]["title"].as_str()).unwrap_or("Web page"),"summary":short(body,24000)}),
+                json!({"title":page["title"].as_str().or(page["metadata"]["title"].as_str()).unwrap_or("Página da web"),"summary":short(body,24000)}),
             ]
         };
         for e in &mut entries {
@@ -258,7 +258,7 @@ fn delimited(rows: &[Value], delimiter: u8) -> Result<Vec<u8>> {
     let columns = table_columns(rows);
     ensure!(
         !columns.is_empty() && columns.len() <= 64,
-        "No exportable columns"
+        "Nenhuma coluna exportável"
     );
     let mut writer = csv::WriterBuilder::new()
         .delimiter(delimiter)
@@ -278,7 +278,7 @@ pub fn tsv_bytes(rows: &[Value]) -> Result<Vec<u8>> {
 pub fn export(dir: &Path, rows: &[Value], format: &str) -> Result<String> {
     ensure!(
         !rows.is_empty() && rows.iter().all(Value::is_object),
-        "Choose rows to export"
+        "Escolha as linhas para exportar"
     );
     let bytes = match format {
         "csv" => csv_bytes(rows)?,
@@ -292,7 +292,7 @@ pub fn export(dir: &Path, rows: &[Value], format: &str) -> Result<String> {
             }
             bytes
         }
-        _ => bail!("Choose a supported export format"),
+        _ => bail!("Escolha um formato de exportação suportado"),
     };
     save_export(dir, "research", format, &bytes)
 }
@@ -301,9 +301,9 @@ pub fn save_export(dir: &Path, name: &str, format: &str, bytes: &[u8]) -> Result
         [name, format]
             .iter()
             .all(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric())),
-        "Invalid filename"
+        "Nome de arquivo inválido"
     );
-    let target = dir.join("Hover");
+    let target = dir.join("Atelie");
     private_dir(&target)?;
     let file = target.join(format!(
         "{name}-{}-{}.{}",
@@ -338,7 +338,7 @@ impl Research<'_> {
         .await?;
         ensure!(
             result["success"] != false,
-            "Firecrawl could not complete this request"
+            "O Firecrawl não conseguiu concluir este pedido"
         );
         Ok(result)
     }
@@ -348,18 +348,18 @@ impl Research<'_> {
     pub(crate) async fn find_sources(&self, query: &str, limit: usize) -> Result<Vec<Value>> {
         ensure!(
             !query.trim().is_empty() && query.len() <= 5000 && !self.keys.redactor.secret(query),
-            "Enter a public research query without secrets"
+            "Informe uma busca pública sem segredos"
         );
         let body = json!({"query":self.keys.redactor.clean(query),"limit":limit.clamp(1,20),"sources":["web"]});
         let response =
             tokio::time::timeout(Duration::from_secs(8), self.call("search", Some(body)))
                 .await
-                .context("Firecrawl search timed out before returning any sources")??;
+                .context("A busca do Firecrawl excedeu o tempo limite antes de retornar fontes")??;
         let mut seen = BTreeSet::new();
         let pages = response["data"]["web"]
             .as_array()
             .or(response["data"].as_array())
-            .context("No web results")?
+            .context("Nenhum resultado na web")?
             .iter()
             .filter_map(|item| {
                 let uri = item["url"].as_str()?;
@@ -372,13 +372,13 @@ impl Research<'_> {
             .collect::<Vec<_>>();
         ensure!(
             !pages.is_empty(),
-            "Firecrawl returned no usable public results"
+            "O Firecrawl não retornou resultados públicos utilizáveis"
         );
         Ok(pages)
     }
     pub(crate) fn sources_dataset(&self, pages: Vec<Value>) -> Result<(Dataset, usize)> {
         let mut data = rows(&pages);
-        ensure!(!data.is_empty(), "No source excerpts were returned");
+        ensure!(!data.is_empty(), "Nenhum trecho de fonte foi retornado");
         for row in &mut data {
             redact_value(row, &self.keys.redactor);
         }
@@ -436,7 +436,7 @@ impl Research<'_> {
             }
         }
         let mut data = rows(&pages);
-        ensure!(!data.is_empty(), "No source excerpts were returned");
+        ensure!(!data.is_empty(), "Nenhum trecho de fonte foi retornado");
         for row in &mut data {
             redact_value(row, &self.keys.redactor);
         }
@@ -459,7 +459,7 @@ impl Research<'_> {
         let items = response["data"]["web"]
             .as_array()
             .or(response["data"].as_array())
-            .context("No web results")?;
+            .context("Nenhum resultado na web")?;
         Ok(items.iter().take(limit.clamp(1, 20)).cloned().collect())
     }
     pub async fn firecrawl_search(&self, q: &str, limit: usize) -> Result<Vec<Value>> {
@@ -467,7 +467,7 @@ impl Research<'_> {
         let items = response["data"]["web"]
             .as_array()
             .or(response["data"].as_array())
-            .context("No web results")?;
+            .context("Nenhum resultado na web")?;
         Ok(items.iter().take(limit.clamp(1, 20)).cloned().collect())
     }
     pub async fn firecrawl_scrape(
@@ -479,7 +479,7 @@ impl Research<'_> {
         public_url(url)?;
         ensure!(
             !self.keys.redactor.secret(url),
-            "Remove secrets from the URL"
+            "Remova os segredos da URL"
         );
         let res=self.call("scrape",Some(json!({"url":url,"onlyMainContent":true,"formats":formats(&self.keys.redactor.clean(prompt),schema)}))).await?;
         let mut page = res["data"].clone();
@@ -504,7 +504,7 @@ impl Research<'_> {
         public_url(url)?;
         ensure!(
             !self.keys.redactor.secret(url),
-            "Remove secrets from the URL"
+            "Remova os segredos da URL"
         );
         let limit = limit.clamp(1, 20);
         let job=self.call("crawl",Some(json!({"url":url,"limit":limit,"allowExternalLinks":false,"allowSubdomains":false,
@@ -512,19 +512,19 @@ impl Research<'_> {
         let id = job["id"]
             .as_str()
             .filter(|s| crate::fish::valid_id(s))
-            .context("Missing crawl ID")?;
+            .context("ID do crawl ausente")?;
         let path = format!("crawl/{id}");
         for n in 1..=64 {
             tokio::time::sleep(Duration::from_millis((n * 400).min(2300))).await;
             let res = self.call(&path, None).await?;
             match res["status"].as_str() {
                 Some("completed") => {
-                    let mut pages = res["data"].as_array().context("Empty dataset")?.clone();
+                    let mut pages = res["data"].as_array().context("Conjunto de dados vazio")?.clone();
                     while pages.len() < limit && !pages.is_empty() && res["next"].is_string() {
                         let more = self
                             .call(&format!("{path}?skip={}", pages.len()), None)
                             .await?;
-                        let chunk = more["data"].as_array().context("Missing results page")?;
+                        let chunk = more["data"].as_array().context("Página de resultados ausente")?;
                         if chunk.is_empty() {
                             break;
                         }
@@ -536,11 +536,11 @@ impl Research<'_> {
                     pages.truncate(limit);
                     return Ok(pages);
                 }
-                Some("failed" | "cancelled" | "canceled") => bail!("Crawl stopped"),
+                Some("failed" | "cancelled" | "canceled") => bail!("O crawl parou"),
                 _ => {}
             }
         }
-        bail!("Crawl is taking longer than expected")
+        bail!("O crawl está demorando mais que o esperado")
     }
     pub async fn run(&self, input: &str, mode: &str, limit: usize) -> Result<Dataset> {
         self.run_with_columns(input, mode, limit, "").await
@@ -557,13 +557,13 @@ impl Research<'_> {
                 && input.len() <= 5000
                 && !self.keys.redactor.secret(input)
                 && !self.keys.redactor.secret(columns),
-            "Enter a public research query without secrets"
+            "Informe uma busca pública sem segredos"
         );
         let schema = column_schema(columns)?;
         let custom = !columns.trim().is_empty();
         ensure!(
             !custom || matches!(mode, "auto" | "dataset" | "extract"),
-            "Use Extract fields or Build dataset for custom columns"
+            "Use Extrair campos ou Montar conjunto de dados para colunas personalizadas"
         );
         let url = source_url(input);
         let mode = resolve_mode(input, mode, custom);
@@ -608,19 +608,19 @@ impl Research<'_> {
                     .collect::<Vec<_>>()
                     .await
             }
-            _ => bail!("Use a public URL for this research mode"),
+            _ => bail!("Use uma URL pública para este modo de pesquisa"),
         };
         let mut data = rows(&pages);
-        ensure!(!data.is_empty(), "No usable public results");
+        ensure!(!data.is_empty(), "Nenhum resultado público utilizável");
         if custom {
             let required = schema["properties"]["items"]["items"]["required"]
                 .as_array()
-                .context("Invalid columns")?;
+                .context("Colunas inválidas")?;
             ensure!(
                 data.iter().all(|r| required
                     .iter()
                     .all(|k| r[k.as_str().unwrap_or("")].is_string())),
-                "Some requested fields could not be extracted"
+                "Alguns campos pedidos não puderam ser extraídos"
             );
         }
         for row in &mut data {

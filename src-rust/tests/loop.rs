@@ -853,7 +853,7 @@ async fn idle_tools_do_not_need_credentials_or_control_the_screen() {
     let request = |id: &str, goal: &str| lab.rt.run(id.into(), goal.into(), Origin::Local);
     assert_eq!(
         request("a", "label Test").await.unwrap()["message"],
-        "Label shown"
+        "Rótulo exibido"
     );
     assert_eq!(
         request("b", "remember Ink is blue").await.unwrap()["saved"],
@@ -1166,7 +1166,7 @@ async fn settling_duplicate_click_waits_for_the_selected_control() {
             .history()
             .unwrap()
             .iter()
-            .any(|r| r.phase == "verified" && r.reason == "Control changed"));
+            .any(|r| r.phase == "verified" && r.reason == "O controle mudou"));
     }
 }
 #[tokio::test]
@@ -1204,7 +1204,7 @@ async fn settling_blocks_a_late_injection_without_sharing_it() {
         false,
     );
     let err = lab.start(Origin::Local).await.unwrap().unwrap_err();
-    assert!(err.to_string().contains("Untrusted instruction"));
+    assert!(err.to_string().contains("Instrução não confiável"));
     assert_eq!(lab.count(), 1);
     assert_eq!(lab.b.calls.load(SeqCst), 1);
 }
@@ -1228,7 +1228,7 @@ async fn settling_persistent_button_still_gets_one_verification() {
         .history()
         .unwrap()
         .iter()
-        .any(|r| r.phase == "verified" && r.reason == "Screen changed"));
+        .any(|r| r.phase == "verified" && r.reason == "A tela mudou"));
 }
 
 #[tokio::test]
@@ -1246,7 +1246,7 @@ async fn settling_slow_scan_rejects_focus_change_before_another_vote() {
         false,
     );
     let err = lab.start(Origin::Local).await.unwrap().unwrap_err();
-    assert!(err.to_string().contains("Focus changed"));
+    assert!(err.to_string().contains("O foco mudou"));
     assert_eq!(lab.b.calls.load(SeqCst), 1);
     assert_eq!(lab.count(), 1);
 }
@@ -1354,9 +1354,9 @@ async fn private_or_injected_feedback_blocks_even_when_the_control_disappears() 
             .unwrap_err()
             .to_string();
         assert!(error.contains(if protected {
-            "Protected screen"
+            "Tela protegida"
         } else {
-            "Untrusted instruction"
+            "Instrução não confiável"
         }));
         assert_eq!(lab.count(), 1);
         assert_eq!(lab.b.calls.load(SeqCst), 1);
@@ -1396,7 +1396,7 @@ async fn connected_clients_cannot_reach_memory_however_the_request_is_capitalize
             .unwrap_err()
             .to_string();
         assert!(
-            error.contains("Memory is local only") || error.contains("Desktop access is off"),
+            error.contains("A memória é somente local") || error.contains("O acesso ao desktop está desligado"),
             "{request}: {error}"
         );
     }

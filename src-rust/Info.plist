@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>NSMicrophoneUsageDescription</key><string>Use the microphone when you start a voice session.</string>
-<key>NSScreenCaptureUsageDescription</key><string>Inspect the active target window for a desktop task you request.</string>
-<key>NSAppleEventsUsageDescription</key><string>Adjust system appearance preferences when you request dark or light mode.</string>
+<key>NSMicrophoneUsageDescription</key><string>Usar o microfone quando você inicia uma sessão de voz.</string>
+<key>NSScreenCaptureUsageDescription</key><string>Inspecionar a janela ativa de destino em uma tarefa no desktop que você pedir.</string>
+<key>NSAppleEventsUsageDescription</key><string>Ajustar a aparência do sistema quando você pedir o modo escuro ou claro.</string>
+<key>CFBundleDisplayName</key><string>Ateliê</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

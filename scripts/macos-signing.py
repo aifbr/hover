@@ -17,8 +17,8 @@ import sys
 import tempfile
 
 BUNDLE = "app.reflexdesk.desktop"
-COMMON_NAME = "Hover Local Development (" + BUNDLE + ")"
-PIN = Path.home() / "Library/Application Support/Hover Signing/identity.sha1"
+COMMON_NAME = "Ateliê Local Development (" + BUNDLE + ")"
+PIN = Path.home() / "Library/Application Support/Ateliê Signing/identity.sha1"
 SECURITY = "/usr/bin/security"
 OPENSSL = "/usr/bin/openssl"
 CODESIGN = "/usr/bin/codesign"
@@ -46,7 +46,7 @@ def select():
     preferred = os.getenv("HOVER_SIGN_IDENTITY")
     if preferred:
         if preferred == "-":
-            require(not PIN.exists(), "Refusing ad hoc signing on a Mac configured for stable Hover builds.")
+            require(not PIN.exists(), "Refusing ad hoc signing on a Mac configured for stable Ateliê builds.")
             return "-"
         require(re.fullmatch("[0-9a-fA-F]{40}", preferred) and preferred.upper() in identities(True),
                 "HOVER_SIGN_IDENTITY must name a valid signing identity.")
@@ -54,7 +54,7 @@ def select():
     require(PIN.is_file(), "Run python3 scripts/macos-signing.py init once or set HOVER_SIGN_IDENTITY.")
     fp = PIN.read_text().strip().upper()
     require(re.fullmatch("[A-F0-9]{40}", fp) and identities().get(fp) == COMMON_NAME,
-            "The pinned Hover key is unavailable. Unlock or restore the login keychain. The app was not replaced.")
+            "The pinned Ateliê key is unavailable. Unlock or restore the login keychain. The app was not replaced.")
     return fp
 
 
@@ -107,10 +107,10 @@ def initialize():
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         if PIN.exists():
             select()
-            print("The original Hover signing identity is still available.")
+            print("The original Ateliê signing identity is still available.")
             return
         entries = [fp for fp, name in identities().items() if name == COMMON_NAME]
-        require(len(entries) <= 1, "Multiple Hover identities exist. Restore the original public pin.")
+        require(len(entries) <= 1, "Multiple Ateliê identities exist. Restore the original public pin.")
         if entries:
             fp = entries[0]
         else:
@@ -121,7 +121,7 @@ def initialize():
             fp = provision(login[0])
         with PIN.open("x") as pin:
             pin.write(fp + "\n")
-        print("Pinned the Hover local signing identity. No system trust or privacy settings changed.")
+        print("Pinned the Ateliê local signing identity. No system trust or privacy settings changed.")
 
 
 def requirement(app):
@@ -145,12 +145,12 @@ def verify_update(previous, candidate, signer):
         require("cdhash" not in new and "identifier " in new and BUNDLE in new
                 and re.fullmatch("[A-Fa-f0-9]{40}", signer)
                 and matches(candidate, f'identifier "{BUNDLE}" and certificate leaf = H"{signer}"'),
-                "The new Hover app lacks the expected stable signing identity.")
+                "The new Ateliê app lacks the expected stable signing identity.")
     if previous.exists():
         old, was_ad_hoc = requirement(previous)
         if not was_ad_hoc:
             require(signer != "-" and matches(candidate, old) and matches(previous, new),
-                    "This update would change Hover's signing identity. Keeping the installed app.")
+                    "This update would change Ateliê's signing identity. Keeping the installed app.")
         elif signer != "-":
             print("Migrating from an ad hoc build. macOS may require one new approval.")
 

@@ -106,10 +106,10 @@ pub fn executable(name: &str) -> Option<PathBuf> {
 pub fn cli(name: &str) -> Result<Command> {
     ensure!(
         matches!(name, "codex" | "claude" | "gws" | "gws-mail"),
-        "Unknown integration"
+        "Integração desconhecida"
     );
     let path =
-        executable(name).with_context(|| format!("Install {name} to use this connection"))?;
+        executable(name).with_context(|| format!("Instale o {name} para usar esta conexão"))?;
     let mut command = Command::new(&path);
     command.kill_on_drop(true).env_clear();
     #[cfg(windows)]
@@ -184,7 +184,7 @@ pub(crate) async fn read_limit(stream: impl AsyncRead + Unpin, limit: usize) -> 
         .take(limit as u64 + 1)
         .read_to_end(&mut bytes)
         .await?;
-    ensure!(bytes.len() <= limit, "CLI response is too large");
+    ensure!(bytes.len() <= limit, "A resposta da CLI é grande demais");
     Ok(bytes)
 }
 pub(crate) async fn output(
@@ -193,9 +193,9 @@ pub(crate) async fn output(
     secs: u64,
     limit: usize,
 ) -> Result<(bool, Vec<u8>, Vec<u8>)> {
-    let mut child = c.spawn().context("Could not launch CLI")?;
+    let mut child = c.spawn().context("Não foi possível iniciar a CLI")?;
     let mut stdin = child.stdin.take();
-    let stdout = child.stdout.take().context("Missing CLI output")?;
+    let stdout = child.stdout.take().context("Saída da CLI ausente")?;
     let stderr = child.stderr.take();
     timeout(Duration::from_secs(secs), async {
         let write = async move {
@@ -227,16 +227,16 @@ pub(crate) async fn output(
         Ok((status.success(), out, err))
     })
     .await
-    .context("CLI timed out")?
+    .context("A CLI excedeu o tempo limite")?
 }
 pub async fn pipe(c: Command, input: &str, secs: u64) -> Result<String> {
     let (ok, out, _) = output(c, input, secs, 4_194_304).await?;
     ensure!(
         ok,
-        "CLI request failed. Check this account and its available quota."
+        "O pedido à CLI falhou. Verifique esta conta e a cota disponível."
     );
     Ok(String::from_utf8(out)
-        .context("Invalid CLI output")?
+        .context("Saída da CLI inválida")?
         .trim()
         .to_string())
 }
@@ -347,7 +347,7 @@ async fn subscription(
                 .filter_map(|l| serde_json::from_str::<Value>(l).ok())
                 .find(|m| m["type"] == "result" && m["is_error"] != true)
                 .and_then(|m| m["result"].as_str().map(str::to_owned))
-                .context("No Claude response");
+                .context("Sem resposta do Claude");
         }
     }
     match pipe(c, prompt, 90).await {
@@ -385,7 +385,7 @@ pub async fn generate(
     let answer = output.rsplit("</think>").next().unwrap_or("").trim();
     ensure!(
         !answer.is_empty() && answer.len() < 100_000,
-        "The model returned no usable text"
+        "O modelo não retornou texto utilizável"
     );
     Ok(k.redactor.clean(answer))
 }
@@ -424,11 +424,11 @@ async fn executor_reply(
             let candidate = &v["candidates"][0];
             ensure!(
                 candidate["finishReason"].is_null() || candidate["finishReason"] == "STOP",
-                "The model stopped before answering"
+                "O modelo parou antes de responder"
             );
             candidate["content"]["parts"]
                 .as_array()
-                .context("No model response")?
+                .context("Sem resposta do modelo")?
                 .iter()
                 .filter(|s| s["thought"] != true)
                 .filter_map(|s| s["text"].as_str())
@@ -448,7 +448,7 @@ pub fn object(result: &str) -> Result<Value> {
         .trim_start_matches("\u{60}\u{60}\u{60}json")
         .trim_matches('\u{60}')
         .trim();
-    serde_json::from_str(r).context("The model returned an invalid object")
+    serde_json::from_str(r).context("O modelo retornou um objeto inválido")
 }
 
 // A planner can select visible buttons without learning the schema
@@ -485,11 +485,11 @@ fn button_steps(raw: &str, goal: &str, labels: &[&str]) -> Result<Vec<Step>> {
     } else {
         ensure!(
             reply.as_object().is_some_and(|o| o.len() == 1),
-            "Unexpected fields in button plan"
+            "Campos inesperados no plano de botões"
         );
         reply["steps"]
             .as_array()
-            .context("Expected a list of buttons")?
+            .context("Esperava uma lista de botões")?
     };
     let minimum = goal
         .split_whitespace()
@@ -498,7 +498,7 @@ fn button_steps(raw: &str, goal: &str, labels: &[&str]) -> Result<Vec<Step>> {
         + 1;
     ensure!(
         minimum <= 10 && choices.len() == minimum,
-        "Expected one button per step. Name the controls in order."
+        "Esperava um botão por passo. Diga os controles em ordem."
     );
     let mut steps = vec![];
     let mut used = std::collections::HashSet::new();
@@ -508,9 +508,9 @@ fn button_steps(raw: &str, goal: &str, labels: &[&str]) -> Result<Vec<Step>> {
         } else {
             ensure!(
                 item.as_object().is_some_and(|o| o.len() == 1),
-                "Expected only a button label"
+                "Esperava só o rótulo de um botão"
             );
-            item["goal"].as_str().context("Missing button label")?
+            item["goal"].as_str().context("Rótulo do botão ausente")?
         };
         let label = name.trim();
         let matched = labels
@@ -525,8 +525,8 @@ fn button_steps(raw: &str, goal: &str, labels: &[&str]) -> Result<Vec<Step>> {
                     }
                 })
             })
-            .context("The model named an unavailable control")?;
-        ensure!(used.insert(*matched), "Duplicate button in local plan");
+            .context("O modelo citou um controle indisponível")?;
+        ensure!(used.insert(*matched), "Botão duplicado no plano local");
         steps.push(Step {
             click: Some(ClickBinding::ExactLabel),
             ..Step::new(format!("Click {matched}"))
@@ -558,7 +558,7 @@ pub async fn plan(
             };
             ensure!(
                 raw.len() < 100_000 && !k.redactor.secret(&raw),
-                "Invalid button plan"
+                "Plano de botões inválido"
             );
             return button_steps(&raw, goal, &labels);
         }
@@ -573,13 +573,13 @@ Request: {}. Current window: {}"#,
     let steps: Vec<Step> = serde_json::from_value(object(&result)?["steps"].take())?;
     ensure!(
         !steps.is_empty() && steps.len() <= 10,
-        "Plan must contain 1 to 10 single actions"
+        "O plano precisa ter de 1 a 10 ações simples"
     );
     for step in &steps {
         step.valid()?;
         ensure!(
             !k.redactor.secret(&serde_json::to_string(step)?),
-            "Sensitive plan blocked"
+            "Plano sensível bloqueado"
         );
     }
     Ok(steps)
@@ -769,7 +769,7 @@ pub async fn next_step(
     let raw = generate(http, k, p, &prompt, jpeg, true).await?;
     let val = object(&raw)?;
     let mv: AgentMove =
-        serde_json::from_value(val).context("The model returned an unsupported action")?;
+        serde_json::from_value(val).context("O modelo retornou uma ação não suportada")?;
     Ok(mv)
 }
 
@@ -788,17 +788,17 @@ pub async fn studio(
 ) -> Result<Value> {
     ensure!(
         matches!(ratio, "16:9" | "9:16" | "1:1" | "4:5") && matches!(size, "1K" | "4K"),
-        "Unsupported image settings"
+        "Configurações de imagem não suportadas"
     );
     ensure!(
         prompt.len() <= 6000 && !prompt.trim().is_empty(),
-        "Enter an image brief"
+        "Descreva a imagem"
     );
     let mut parts = vec![];
     if let Some(data) = reference {
         ensure!(
             data.len() <= 12_000_000 && data.starts_with("data:image/png;base64,"),
-            "Choose a PNG reference under 9 MB"
+            "Escolha uma referência PNG com menos de 9 MB"
         );
         parts.push(json!({"inlineData":{"mimeType":"image/png","data":&data[22..]}}));
     }
@@ -807,16 +807,16 @@ pub async fn studio(
         &json!({"contents":[{"parts":parts}],"generationConfig":{"responseModalities":["IMAGE"],"imageConfig":{"aspectRatio":ratio,"imageSize":size}}})),"Studio").await?;
     let part = resp["candidates"][0]["content"]["parts"]
         .as_array()
-        .context("Image unavailable")?
+        .context("Imagem indisponível")?
         .iter()
         .find(|v| v["inlineData"]["data"].is_string())
-        .context("No image returned")?;
+        .context("Nenhuma imagem retornada")?;
     let mime = part["inlineData"]["mimeType"]
         .as_str()
         .unwrap_or("image/jpeg");
     ensure!(
         matches!(mime, "image/jpeg" | "image/png" | "image/webp"),
-        "Unsupported image type"
+        "Tipo de imagem não suportado"
     );
     Ok(
         json!({"url":format!("data:{mime};base64,{}",part["inlineData"]["data"].as_str().unwrap()),"size":size}),
@@ -835,11 +835,11 @@ pub async fn propose_code(
             && goal.len() <= 4096
             && source.len() <= 24576
             && !source.contains('\0'),
-        "Choose a small text file and a short task"
+        "Escolha um arquivo de texto pequeno e uma tarefa curta"
     );
     ensure!(
         !k.redactor.secret(source) && !k.redactor.secret(goal),
-        "Remove secrets before sending code"
+        "Remova os segredos antes de enviar o código"
     );
     let task = json!({"change":goal,"file_contents":source});
     let prompt = format!(
@@ -847,13 +847,13 @@ pub async fn propose_code(
     );
     let reply = generate(http, k, p, &prompt, None, true).await?;
     let data = object(&reply)?;
-    let code = data["code"].as_str().context("No code in the proposal")?;
+    let code = data["code"].as_str().context("Nenhum código na proposta")?;
     ensure!(
         !code.trim().is_empty()
             && !code.contains('\0')
             && !code.contains("[private]")
             && code.len() <= 75_000,
-        "Incomplete or private proposal"
+        "Proposta incompleta ou privada"
     );
     Ok(json!({"code":code,"vessel":p.vessel}))
 }

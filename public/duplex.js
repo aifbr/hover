@@ -98,7 +98,7 @@ export class DuplexPeer {
     })
     // A stop or transport error can settle this before SDP arrives.
     ready.catch(() => {})
-    const timer = setTimeout(() => leg.reject(Error('Gemini audio connection timed out')), 20000)
+    const timer = setTimeout(() => leg.reject(Error('A conexão de áudio do Gemini expirou')), 20000)
     try {
       pc.addTrack(this.mic, this.media)
       pc.ontrack = ({ track }) => {
@@ -114,13 +114,13 @@ export class DuplexPeer {
         speaker.playsInline = true
         speaker.srcObject = stream
         speaker.play().catch(() => {
-          if (active()) this.fail('Audio playback unavailable')
+          if (active()) this.fail('Reprodução de áudio indisponível')
         })
       }
       const lost = () => {
         if (!active()) return
         if (leg.draining) this.resume(leg)
-        else this.fail('Gemini audio disconnected')
+        else this.fail('Áudio do Gemini desconectado')
       }
       pc.onconnectionstatechange = () => {
         if (!active()) return
@@ -180,7 +180,7 @@ export class DuplexPeer {
   }
   async fallback() {
     if (this.ending) return
-    if (this.reconnecting) throw Error('WebRTC unavailable')
+    if (this.reconnecting) throw Error('WebRTC indisponível')
     this.direct = new DirectAudio(this)
     await this.direct.start()
   }
@@ -190,7 +190,7 @@ export class DuplexPeer {
       try {
         this.direct.player.push(event.data)
       } catch {
-        this.fail('Audio playback unavailable')
+        this.fail('Reprodução de áudio indisponível')
       }
     } else if (
       event.event_type === 'interaction.requires_reconnection' ||
@@ -208,7 +208,7 @@ export class DuplexPeer {
     if (type === 'interaction.completed' || type === 'interaction.cancelled') {
       this.acknowledged = true
       this.completed(true)
-      if (!this.ending) this.fail('Call ended')
+      if (!this.ending) this.fail('Chamada encerrada')
       return
     }
     if (this.ending || this.leg !== leg) return
@@ -221,7 +221,7 @@ export class DuplexPeer {
       // Allow the service to detach first. Never open a second live client.
       clearTimeout(leg.drain)
       leg.drain = setTimeout(() => this.resume(leg), 3500)
-    } else if (type === 'error') this.fail('Gemini voice session failed')
+    } else if (type === 'error') this.fail('A sessão de voz do Gemini falhou')
     else if (type === 'function_call' && leg.established) this.invoke(event)
     else this.content(event)
   }
@@ -257,7 +257,7 @@ export class DuplexPeer {
     }
     if (this.ending || generation !== this.toolGeneration) return
     if (this.direct) return this.direct.input('duplex_result', JSON.stringify(reply))
-    if (this.pending.size >= 32) return this.fail('Voice channel busy')
+    if (this.pending.size >= 32) return this.fail('Canal de voz ocupado')
     this.pending.set(callId, reply)
     this.flush()
   }
@@ -270,7 +270,7 @@ export class DuplexPeer {
         this.pending.delete(key)
       }
     } catch {
-      this.fail('Voice channel unavailable')
+      this.fail('Canal de voz indisponível')
     }
   }
   setMuted(value) {
@@ -332,7 +332,7 @@ export class DuplexPeer {
       this.setMuted(this.muted)
       this.receive({ type: 'mode', mode: 'listening' })
     } catch {
-      this.fail('Could not reconnect voice')
+      this.fail('Não foi possível reconectar a voz')
     }
   }
   fail(message) {

@@ -7,7 +7,7 @@ for (const name of names) files[name] = new Uint8Array(await readFile('browser-g
 assert.equal(JSON.parse(new TextDecoder().decode(files['manifest.json'])).manifest_version, 3)
 const archive = zipSync(files, { level: 9, mtime: new Date('2024-01-01T12:00:00Z') })
 await mkdir('release', { recursive: true })
-const path = 'release/Hover-Browser-Guard.zip'
+const path = 'release/Atelie-Browser-Guard.zip'
 await writeFile(path, archive)
 const extracted = unzipSync(new Uint8Array(await readFile(path)))
 assert.deepEqual({ ...extracted }, files)

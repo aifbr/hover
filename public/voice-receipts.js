@@ -1,41 +1,41 @@
 // Model text cannot supply a receipt, an icon or a displayed action name.
 const outcomes = {
-  saved: 'Saved to Memory',
-  searched: 'Searched Memory',
-  opened: 'Panel opened',
-  studio: 'Studio updated',
-  generated: 'Image ready. Studio import unconfirmed.',
-  unconfirmed: 'Action sent. Result unconfirmed.',
-  preview: 'Preview only. No input sent.',
-  checked: 'Desktop steps checked',
-  inspected: 'Screen inspected',
-  research: 'Firecrawl sources ready',
-  indexed: 'Firecrawl search only · Reviews unconfirmed',
-  blocked: 'Store unavailable',
+  saved: 'Salvo na Memória',
+  searched: 'Memória consultada',
+  opened: 'Painel aberto',
+  studio: 'Studio atualizado',
+  generated: 'Imagem pronta. Importação no Studio não confirmada.',
+  unconfirmed: 'Ação enviada. Resultado não confirmado.',
+  preview: 'Só prévia. Nenhuma entrada enviada.',
+  checked: 'Etapas no computador conferidas',
+  inspected: 'Tela inspecionada',
+  research: 'Fontes do Firecrawl prontas',
+  indexed: 'Só busca no Firecrawl · Avaliações não confirmadas',
+  blocked: 'Loja indisponível',
 }
 const names = {
-  save_memory: 'Save to Memory',
-  recall_memory: 'Search Memory',
-  inspect_screen: 'Read screen',
-  run_desktop_task: 'Desktop task',
-  research_with_firecrawl: 'Research',
-  control_app_ui: 'Open panel',
-  control_studio: 'Studio change',
-  generate_image: 'Generate image',
+  save_memory: 'Salvar na Memória',
+  recall_memory: 'Buscar na Memória',
+  inspect_screen: 'Ler a tela',
+  run_desktop_task: 'Agir no computador',
+  research_with_firecrawl: 'Pesquisar',
+  control_app_ui: 'Abrir painel',
+  control_studio: 'Editar no Studio',
+  generate_image: 'Gerar imagem',
 }
 
 const accessMessages = {
-  accessibility: 'Check Accessibility in Desktop setup.',
-  input_monitoring: 'Check Input Monitoring in Desktop setup.',
-  screen_context: 'Enable screen access in Desktop setup.',
-  screen_recording: 'Check Screen Recording in Desktop setup.',
-  browser_source: 'Bring the original browser window to the front and try again.',
-  desktop_busy: 'The previous task is still closing.',
-  desktop_target: 'Specify the tabs or windows you mean.',
-  tool_input: 'The tool needs corrected arguments.',
+  accessibility: 'Permita Acessibilidade em Configuração do desktop.',
+  input_monitoring: 'Permita Monitoramento de Entrada em Configuração do desktop.',
+  screen_context: 'Ative o acesso à tela em Configuração do desktop.',
+  screen_recording: 'Permita Gravação de Tela em Configuração do desktop.',
+  browser_source: 'Traga a janela original do navegador para a frente e tente de novo.',
+  desktop_busy: 'A tarefa anterior ainda está fechando.',
+  desktop_target: 'Diga quais abas ou janelas você quer.',
+  tool_input: 'A ferramenta precisa de argumentos corrigidos.',
 }
 
-export const voiceToolName = (name) => Object.hasOwn(names, name) ? names[name] : 'Tool'
+export const voiceToolName = (name) => Object.hasOwn(names, name) ? names[name] : 'Usar ferramenta'
 
 export function voiceLine(event) {
   if (event.type === 'text' && typeof event.text === 'string' && event.text) {
@@ -62,7 +62,7 @@ export function voiceLine(event) {
       ...item,
       tone: cancelled ? 'note' : 'stopped',
       glyph: cancelled ? 'stop-circle' : 'warning-circle',
-      text: access || label + (cancelled ? ' cancelled' : ' stopped'),
+      text: access || label + (cancelled ? ' cancelado' : ' interrompido'),
       ...(access ? { access: true } : {}),
     }
   }
@@ -77,7 +77,7 @@ export function voiceLine(event) {
       known &&
       ((code === 'research' && event.name === 'research_with_firecrawl') ||
         (code === 'indexed' && event.name === 'run_desktop_task')),
-    text: known ? outcomes[code] : 'Tool returned a result',
+    text: known ? outcomes[code] : 'A ferramenta retornou um resultado',
   }
 }
 

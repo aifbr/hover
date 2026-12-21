@@ -113,41 +113,41 @@ pub fn direct_shortcut(input: &str) -> Option<DirectShortcut> {
     match q.as_str() {
         "scroll down" | "page down" => Some(DirectShortcut::Scroll {
             lines: -6,
-            label: "Scrolled down",
+            label: "Rolou para baixo",
         }),
         "scroll down more" | "scroll down a lot" | "scroll further down" => {
             Some(DirectShortcut::Scroll {
                 lines: -12,
-                label: "Scrolled further down",
+                label: "Rolou mais para baixo",
             })
         }
         "scroll up" | "page up" => Some(DirectShortcut::Scroll {
             lines: 6,
-            label: "Scrolled up",
+            label: "Rolou para cima",
         }),
         "scroll up more" | "scroll up a lot" => Some(DirectShortcut::Scroll {
             lines: 12,
-            label: "Scrolled further up",
+            label: "Rolou mais para cima",
         }),
         "refresh" | "reload" | "refresh page" | "reload page" | "refresh this page"
         | "reload this page" => Some(DirectShortcut::Key {
             key: "reload",
-            label: "Reloaded the page",
+            label: "Página recarregada",
             browser_only: true,
         }),
         "go back" | "browser back" | "back a page" => Some(DirectShortcut::Key {
             key: "back",
-            label: "Navigated back",
+            label: "Voltou para a página anterior",
             browser_only: true,
         }),
         "go forward" | "browser forward" | "forward a page" => Some(DirectShortcut::Key {
             key: "forward",
-            label: "Navigated forward",
+            label: "Avançou para a próxima página",
             browser_only: true,
         }),
         "new tab" | "open a new tab" | "open new tab" => Some(DirectShortcut::Key {
             key: "new_tab",
-            label: "Opened a new tab",
+            label: "Nova aba aberta",
             browser_only: true,
         }),
         "press escape" | "hit escape" => Some(DirectShortcut::Key {
@@ -195,14 +195,14 @@ impl Control {
     }
     pub fn validate(&self) -> Result<()> {
         match self {
-            Self::Navigate { tab } => ensure!(TABS.contains(&tab.as_str()), "Unknown panel"),
+            Self::Navigate { tab } => ensure!(TABS.contains(&tab.as_str()), "Painel desconhecido"),
             Self::ColorGrade { field, delta } => ensure!(
                 FILTERS.contains(&field.as_str()) && (-75..=75).contains(delta) && *delta != 0,
-                "Invalid adjustment"
+                "Ajuste inválido"
             ),
             Self::DrawCircle { x, y } | Self::DropPin { x, y } => ensure!(
                 (0.0..=1.).contains(x) && (0.0..=1.).contains(y),
-                "Invalid coordinates"
+                "Coordenadas inválidas"
             ),
             Self::AddText { text } => ensure!(
                 !text.trim().is_empty() && text.chars().count() <= 100,
@@ -212,7 +212,7 @@ impl Control {
                 !prompt.trim().is_empty()
                     && prompt.len() <= 4000
                     && matches!(size.as_str(), "1K" | "4K"),
-                "Check the image prompt"
+                "Verifique o prompt da imagem"
             ),
             Self::LoadImage { url, prompt } => ensure!(
                 (url.starts_with("data:image/png;base64,")
@@ -220,7 +220,7 @@ impl Control {
                     || url.starts_with("data:image/webp;base64,"))
                     && url.len() < 25_000_000
                     && prompt.len() <= 4000,
-                "Invalid studio image"
+                "Imagem do Studio inválida"
             ),
             _ => {}
         }
@@ -443,9 +443,9 @@ impl PendingUi {
             .lock()
             .unwrap()
             .remove(id)
-            .context("No matching control request")?
+            .context("Nenhuma solicitação de controle correspondente")?
             .send(ok)
-            .map_err(|_| anyhow::anyhow!("Control expired"))?;
+            .map_err(|_| anyhow::anyhow!("O controle expirou"))?;
         Ok(())
     }
     pub fn stop(&self) {
@@ -464,9 +464,9 @@ impl PendingUi {
             tokio::time::timeout(Duration::from_secs(5), rx).await,
             Ok(Ok(true))
         );
-        ensure!(acked, "The console could not apply that change");
+        ensure!(acked, "O console não conseguiu aplicar essa alteração");
         Ok(
-            json!({"reqId":request.id,"acked":true,"message":match control{Control::PrepareImage{..}=>"Image prompt ready for review",Control::LoadImage{..}=>"Loaded into Studio",Control::Navigate{..}=>"Panel opened",_=>"Canvas updated"}}),
+            json!({"reqId":request.id,"acked":true,"message":match control{Control::PrepareImage{..}=>"Prompt da imagem pronto para revisão",Control::LoadImage{..}=>"Carregada no Studio",Control::Navigate{..}=>"Painel aberto",_=>"Tela de edição atualizada"}}),
         )
     }
 }

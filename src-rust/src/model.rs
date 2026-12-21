@@ -129,7 +129,7 @@ impl Frame {
     pub fn index(&mut self) -> Result<()> {
         ensure!(
             self.window.bounds.valid() && self.window.id > 0,
-            "No usable target window"
+            "Nenhuma janela de destino utilizável"
         );
         self.targets.retain(|e| {
             e.rect.valid()
@@ -384,7 +384,7 @@ impl Step {
             .goal
             .trim()
             .split_once(char::is_whitespace)
-            .context("Missing click label")?;
+            .context("Rótulo do clique ausente")?;
         let name = rest.trim().to_lowercase();
         let matching = |label: &str| {
             frame
@@ -395,7 +395,7 @@ impl Step {
         };
         let exact = matching(&name);
         if !exact.is_empty() || binding == ClickBinding::ExactLabel {
-            ensure!(exact.len() == 1, "Missing or ambiguous control");
+            ensure!(exact.len() == 1, "Controle ausente ou ambíguo");
             return Ok(exact);
         }
         let phrase = name.trim_end_matches(['.', '!']).trim();
@@ -414,18 +414,18 @@ impl Step {
         let matches = matching(literal.unwrap_or(label));
         ensure!(
             literal.is_none() || !matches.is_empty(),
-            "Missing quoted control"
+            "Controle citado ausente"
         );
         ensure!(
             matches.len() < 2 || !qualifier.trim().is_empty(),
-            "Ambiguous control"
+            "Controle ambíguo"
         );
         Ok(matches)
     }
     pub fn valid(&self) -> Result<()> {
         ensure!(
             !self.goal.trim().is_empty() && self.goal.len() <= 4096,
-            "Invalid step"
+            "Passo inválido"
         );
         ensure!(
             [
@@ -440,11 +440,11 @@ impl Step {
             .filter(|b| *b)
             .count()
                 <= 1,
-            "Mixed gestures"
+            "Gestos misturados"
         );
         ensure!(
             !self.submit || self.text.is_some(),
-            "Submit requires typed text"
+            "Enviar exige texto digitado"
         );
         if let Some(t) = &self.text {
             ensure!(
@@ -452,7 +452,7 @@ impl Step {
                     && t.len() <= 1500
                     && !t.chars().any(|v| v.is_control()
                         || matches!(v,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}')),
-                "Only plain text is accepted"
+                "Só texto simples é aceito"
             );
         }
         if let Some(k) = &self.hotkey {
@@ -481,7 +481,7 @@ impl Step {
                         | "left"
                         | "right"
                 ),
-                "Unsupported shortcut"
+                "Atalho não suportado"
             );
         }
         if let Some(url) = &self.open_url {
@@ -491,9 +491,9 @@ impl Step {
                     && trimmed.len() <= 2048
                     && !trimmed.contains(['\\', '"', '<', '>', '\u{202e}'])
                     && !trimmed.chars().any(|c| c.is_control() || c.is_whitespace()),
-                "Invalid URL"
+                "URL inválida"
             );
-            let parsed = reqwest::Url::parse(trimmed).context("Invalid URL")?;
+            let parsed = reqwest::Url::parse(trimmed).context("URL inválida")?;
             ensure!(
                 matches!(parsed.scheme(), "http" | "https")
                     && parsed.host_str().is_some()
@@ -504,7 +504,7 @@ impl Step {
                         .contains('@'))
                     && parsed.username().is_empty()
                     && parsed.password().is_none(),
-                "Only public HTTP or HTTPS URLs are allowed"
+                "Só URLs HTTP ou HTTPS públicas são permitidas"
             );
         }
         if let Some(app) = &self.open_app {
@@ -517,7 +517,7 @@ impl Step {
                     && trimmed.chars().all(|c| {
                         c.is_alphanumeric() || matches!(c, ' ' | '-' | '_' | '.' | '+')
                     }),
-                "Invalid application name"
+                "Nome de aplicativo inválido"
             );
         }
         Ok(())
@@ -547,7 +547,7 @@ impl Pick {
             SPECIAL.contains(&self.choice.as_str())
                 || matches!(self.choice.as_str(), "open_url" | "open_app" | "window")
                 || f.find(&self.choice).is_some(),
-            "Unknown screen element"
+            "Elemento de tela desconhecido"
         );
         ensure!(
             [
@@ -559,7 +559,7 @@ impl Pick {
             .iter()
             .all(|p| (0.0..=1.0).contains(p))
                 && (0.0..=2.0).contains(&self.clarity),
-            "Invalid confidence"
+            "Confiança inválida"
         );
         Ok(())
     }
@@ -634,7 +634,7 @@ impl Action {
                     target: Target {
                         rect: f.window.bounds,
                         role: "window".into(),
-                        label: format!("Shortcut {key}"),
+                        label: format!("Atalho {key}"),
                         id: "window".into(),
                         ..Default::default()
                     },
@@ -649,7 +649,7 @@ impl Action {
         ) {
             ensure!(
                 s.text.is_none() && s.hotkey.is_none() && s.drag_to.is_none() && !s.double,
-                "The model replaced a specific gesture with a different action"
+                "O modelo trocou um gesto específico por outra ação"
             );
         }
         let mut target = Target {
@@ -667,10 +667,10 @@ impl Action {
                 target = f
                     .find(id)
                     .cloned()
-                    .ok_or_else(|| anyhow::anyhow!("No action requested"))?;
-                ensure!(!target.protected, "Protected control");
+                    .ok_or_else(|| anyhow::anyhow!("Nenhuma ação pedida"))?;
+                ensure!(!target.protected, "Controle protegido");
                 if let Some(t) = &s.text {
-                    ensure!(target.editable, "Target is not editable");
+                    ensure!(target.editable, "O alvo não é editável");
                     Gesture::Type {
                         text: t.clone(),
                         submit: s.submit,
@@ -685,7 +685,7 @@ impl Action {
                             !t.protected && (t.id == *dest || t.label.eq_ignore_ascii_case(dest))
                         })
                         .collect();
-                    ensure!(candidates.len() == 1, "Drag destination is ambiguous");
+                    ensure!(candidates.len() == 1, "O destino do arraste é ambíguo");
                     Gesture::Drag {
                         to: candidates[0].rect,
                     }
@@ -699,12 +699,12 @@ impl Action {
         if s.click_binding().is_some() {
             ensure!(
                 matches!(gesture, Gesture::Click),
-                "A requested click was not matched"
+                "Um clique pedido não foi encontrado"
             );
             let candidates = s.click_candidates(f)?;
             ensure!(
                 candidates.is_empty() || candidates.iter().any(|t| t.id == target.id),
-                "Different control than requested"
+                "Controle diferente do pedido"
             );
         }
         Ok(Self { target, gesture })
@@ -713,40 +713,40 @@ impl Action {
     pub fn description(&self) -> String {
         let name = &self.target.label;
         match &self.gesture {
-            Gesture::Click => format!("Click {name}"),
-            Gesture::Double => format!("Double click {name}"),
+            Gesture::Click => format!("Clicar em {name}"),
+            Gesture::Double => format!("Clicar duas vezes em {name}"),
             Gesture::Type { text, submit } => {
-                let suffix = if *submit { " and press Enter" } else { "" };
-                format!("Type in {name}{suffix}\n\n{text}")
+                let suffix = if *submit { " e pressionar Enter" } else { "" };
+                format!("Digitar em {name}{suffix}\n\n{text}")
             }
             Gesture::Scroll { lines } => format!(
-                "Scroll {} lines {}",
+                "Rolar {} linhas para {}",
                 lines.unsigned_abs(),
-                if *lines > 0 { "up" } else { "down" }
+                if *lines > 0 { "cima" } else { "baixo" }
             ),
             Gesture::Drag { to } => {
                 let (x, y) = to.center();
-                format!("Drag {name} to ({x:.0}, {y:.0})")
+                format!("Arrastar {name} para ({x:.0}, {y:.0})")
             }
-            Gesture::Shortcut { key } => format!("Use shortcut {key} in the active window"),
-            Gesture::Enter => "Press Enter in the active window".into(),
-            Gesture::OpenUrl { url } => format!("Open URL {url}"),
-            Gesture::OpenApp { app } => format!("Open application {app}"),
+            Gesture::Shortcut { key } => format!("Usar o atalho {key} na janela ativa"),
+            Gesture::Enter => "Pressionar Enter na janela ativa".into(),
+            Gesture::OpenUrl { url } => format!("Abrir URL {url}"),
+            Gesture::OpenApp { app } => format!("Abrir o aplicativo {app}"),
         }
     }
     pub fn label(&self) -> String {
         let name = &self.target.label;
         match &self.gesture {
             Gesture::Click => name.clone(),
-            Gesture::Double => format!("Double click {name}"),
+            Gesture::Double => format!("Clicar duas vezes em {name}"),
             Gesture::Type { submit, .. } => {
-                let suffix = if *submit { " and press Enter" } else { "" };
-                format!("Type in {name}{suffix}")
+                let suffix = if *submit { " e pressionar Enter" } else { "" };
+                format!("Digitar em {name}{suffix}")
             }
-            Gesture::Drag { .. } => format!("Drag {name}"),
-            Gesture::Shortcut { key } => format!("Shortcut {key}"),
-            Gesture::OpenUrl { url } => format!("Open {url}"),
-            Gesture::OpenApp { app } => format!("Open {app}"),
+            Gesture::Drag { .. } => format!("Arrastar {name}"),
+            Gesture::Shortcut { key } => format!("Atalho {key}"),
+            Gesture::OpenUrl { url } => format!("Abrir {url}"),
+            Gesture::OpenApp { app } => format!("Abrir {app}"),
             _ => name.clone(),
         }
     }
@@ -816,21 +816,21 @@ impl Permissions {
     /// The recovery step for a host with the given capabilities.
     pub fn control_issue_on(&self, supports: &crate::platform::Capabilities) -> &'static str {
         if !supports.desktop_control {
-            return "Desktop control is not available on this operating system yet. Chat, research, Studio, memory and voice still work.";
+            return "O controle do desktop ainda não está disponível neste sistema operacional. Chat, pesquisa, Studio, memória e voz continuam funcionando.";
         }
         if supports.platform == "windows" {
             return if !self.monitor {
-                "The input monitor that pauses Hover when you move the mouse or type is not running. Restart Hover."
+                "O monitor de entrada que pausa o Ateliê quando você move o mouse ou digita não está rodando. Reinicie o Ateliê."
             } else {
-                "Bring the window you want to control to the front, then try again."
+                "Traga para a frente a janela que você quer controlar e tente novamente."
             };
         }
         if !self.accessibility {
-            "Open Desktop setup to allow Accessibility for this copy of Hover."
+            "Abra a Configuração do desktop para permitir Acessibilidade nesta cópia do Ateliê."
         } else if !self.monitor_allowed && !self.monitor {
-            "Open Desktop setup to allow Input Monitoring for this copy of Hover."
+            "Abra a Configuração do desktop para permitir Monitoramento de Entrada nesta cópia do Ateliê."
         } else {
-            "Desktop control is reconnecting. Restart Hover if the input monitor stays offline."
+            "O controle do desktop está reconectando. Reinicie o Ateliê se o monitor de entrada continuar offline."
         }
     }
 }

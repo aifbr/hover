@@ -670,7 +670,7 @@ async fn article_headings_open_new_tabs_without_a_model_even_when_the_sites_redi
         let run = lab.start(goal, Origin::Local);
         if mode == Mode::Drive {
             let card = lab.review().await;
-            assert_eq!(card.label, "Open 2 posts in separate tabs");
+            assert_eq!(card.label, "Abrir 2 posts em abas separadas");
             assert_eq!(lab.launches(), 0);
             lab.rt.respond(&card.nonce, true).unwrap();
         }
@@ -683,7 +683,7 @@ async fn article_headings_open_new_tabs_without_a_model_even_when_the_sites_redi
             assert!(result
                 .unwrap_err()
                 .to_string()
-                .contains("Verified 0 of 2 new tabs"));
+                .contains("Verifiquei 0 de 2 novas abas"));
         } else if mode == Mode::DryRun {
             assert_eq!(result.unwrap()["needs_drive"], true);
         } else {
@@ -788,7 +788,7 @@ async fn generic_planner_can_use_previous_chat_and_ask_a_specific_question() {
     assert_eq!(seen[0].1.prior_turns.len(), 1);
     assert_eq!(
         seen[0].1.prior_turns[0]["reply"],
-        "Opened 1 link in a new tab."
+        "Abri 1 link em uma nova aba."
     );
     assert_eq!(seen[0].1.prior_turns[0]["kind"], "verified_action");
     assert_eq!(lab.clicks(), 0);
@@ -829,13 +829,13 @@ async fn close_follow_up_preserves_unrelated_tabs_and_uses_the_active_chat() {
             .await
             .unwrap_err()
             .to_string()
-            .contains("different set"));
+            .contains("outras abas"));
     }
     assert!(run("Close the tabs that were opened and open Safari.")
         .await
         .unwrap_err()
         .to_string()
-        .contains("Which items"));
+        .contains("Quais itens"));
     assert!(lab.d.closed_tabs.lock().unwrap().is_empty());
     lab.d.extra_tabs.lock().unwrap().push(99);
     lab.d.closed_tabs.lock().unwrap().push(3);
@@ -897,7 +897,7 @@ async fn bulk_tab_request_without_a_browser_reports_the_source_problem() {
         .unwrap_err();
     assert!(err
         .to_string()
-        .contains("Bring the source page to the front"));
+        .contains("Traga a página de origem para a frente"));
     assert!(lab.screens().is_empty());
     assert_eq!(lab.launches(), 0);
 }
@@ -963,7 +963,7 @@ async fn unstructured_pages_use_only_observed_link_ids() {
             assert!(result
                 .unwrap_err()
                 .to_string()
-                .contains("outside the current page"));
+                .contains("fora da página atual"));
         }
     }
 }
@@ -1010,7 +1010,7 @@ async fn all_links_on_the_current_page_skip_credential_and_non_web_destinations(
 async fn contextual_navigation_starts_with_a_window_observation() {
     let lab = Scenario::steps(TestWindow::default(), vec![done()]);
     let result = lab.run("Open the selected result on this page").await;
-    assert!(result.unwrap_err().to_string().contains("without taking"));
+    assert!(result.unwrap_err().to_string().contains("sem fazer"));
     assert_eq!(lab.screens(), [true]);
     assert_eq!(lab.launches(), 0);
 }
@@ -1028,7 +1028,7 @@ async fn an_unstated_source_does_not_let_the_planner_guess_another_website() {
     assert!(result
         .unwrap_err()
         .to_string()
-        .contains("on the current page"));
+        .contains("na página atual"));
     assert_eq!(lab.screens(), [true]);
     assert_eq!(lab.launches(), 0);
     assert_eq!(lab.plan.route_views.lock().unwrap().len(), 1);
@@ -1063,9 +1063,9 @@ async fn direct_search_respects_browser_and_observation_consent() {
         );
         assert_eq!(v["verified"], screen && !unreadable);
         let answer = v["answer"].as_str().unwrap();
-        assert!(!answer.contains("Screen access") && !answer.contains("Accessibility"));
-        assert_eq!(answer.contains("Sent YouTube"), !screen || unreadable);
-        assert_eq!(answer.contains("Opened YouTube"), screen && !unreadable);
+        assert!(!answer.contains("Screen access") && !answer.contains("Accessibility") && !answer.contains("Acessibilidade"));
+        assert_eq!(answer.contains("Enviei YouTube"), !screen || unreadable);
+        assert_eq!(answer.contains("Abri YouTube"), screen && !unreadable);
         assert_eq!(
             lab.d.document_reads.load(SeqCst),
             usize::from(screen && !unreadable)
@@ -1089,7 +1089,7 @@ async fn a_different_browser_process_cannot_verify_a_launch() {
     assert!(v["answer"]
         .as_str()
         .unwrap()
-        .contains("couldn’t verify the page"));
+        .contains("Não consegui verificar a página"));
     assert_eq!(lab.launches(), 1);
 }
 #[tokio::test]
@@ -1119,7 +1119,7 @@ async fn navigation_preview_background_device_only_and_no_access_client_never_la
         .await
         .unwrap_err()
         .to_string()
-        .contains("Device only"));
+        .contains("Só no dispositivo"));
     assert_eq!(lab.launches(), 0);
     let lab = Scenario::new(
         Device::default(),
@@ -1160,7 +1160,7 @@ async fn yolo_on_a_planned_destination_never_opens_a_card_or_repeats() {
         .unwrap()
         .unwrap_err();
         assert_eq!(lab.launches(), 1);
-        assert!(result.to_string().contains("Task unfinished"));
+        assert!(result.to_string().contains("Tarefa não concluída"));
         assert!(lab
             .rt
             .store
@@ -1318,10 +1318,10 @@ async fn live_drone_comparison_with_planner() {
     eprintln!("Development, simulated browser: {answer}");
     assert!(result["pages_checked"].as_u64().unwrap() >= 2);
     assert!(result["reviews_read"].as_u64().unwrap() > 0);
-    assert!(!answer.contains("I weighted the star rating"));
+    assert!(!answer.contains("Ponderei a nota"));
     assert!(!result["alternatives"].as_array().unwrap().is_empty());
     let compared = answer
-        .rsplit_once("Compared ")
+        .rsplit_once("Comparei ")
         .unwrap()
         .1
         .split_whitespace()
@@ -1421,7 +1421,7 @@ async fn planner_can_launch_then_work_only_in_the_requested_window() {
             .await;
         assert_eq!(lab.launches(), 1);
         if wrong_window {
-            assert!(result.unwrap_err().to_string().contains("Focus changed"));
+            assert!(result.unwrap_err().to_string().contains("O foco mudou"));
             assert_eq!(lab.clicks(), 0);
             assert_eq!(lab.screens(), [false]);
         } else {
@@ -1440,7 +1440,7 @@ async fn planner_cannot_open_twice_or_send_a_second_identical_input() {
         .run("Open Notes then click Refresh Metrics")
         .await
         .unwrap_err();
-    assert!(e.to_string().contains("twice"));
+    assert!(e.to_string().contains("duas vezes"));
     assert_eq!(lab.launches(), 1);
     let lab = Scenario::steps(
         TestWindow {
@@ -1451,7 +1451,7 @@ async fn planner_cannot_open_twice_or_send_a_second_identical_input() {
         vec![click("Refresh Metrics"), click("Refresh Metrics")],
     );
     let e = lab.run(GOAL).await.unwrap_err();
-    assert!(e.to_string().contains("repeating"), "{e}");
+    assert!(e.to_string().contains("antes de repetir"), "{e}");
     assert_eq!(lab.clicks(), 1);
 }
 #[tokio::test]
@@ -1462,7 +1462,7 @@ async fn planner_needs_real_evidence_before_reporting_success() {
         .await
         .unwrap_err()
         .to_string()
-        .contains("without taking"));
+        .contains("sem fazer"));
     assert_eq!(lab.clicks(), 0);
     let lab = Scenario::steps(
         TestWindow {
@@ -1501,7 +1501,7 @@ async fn untrusted_or_protected_views_never_reach_the_planner() {
         .await
         .unwrap_err()
         .to_string()
-        .contains("Protected"));
+        .contains("protegida"));
     assert_eq!(lab.clicks(), 1);
     assert_eq!(lab.screens(), [true]);
 }
@@ -1524,7 +1524,7 @@ async fn approval_is_bound_to_the_screen_seen_by_the_planner() {
         .unwrap()
         .unwrap_err()
         .to_string()
-        .contains("moved"));
+        .contains("se moveu"));
     assert_eq!(lab.clicks(), 0);
 }
 #[tokio::test]
@@ -1535,7 +1535,7 @@ async fn planner_wait_is_bounded_and_immediately_cancellable() {
         .await
         .unwrap_err()
         .to_string()
-        .contains("settle"));
+        .contains("estabilizou"));
     assert_eq!(lab.clicks(), 0);
     let lab = Scenario::steps(
         TestWindow::default(),
@@ -1555,7 +1555,7 @@ async fn planner_wait_is_bounded_and_immediately_cancellable() {
         .unwrap()
         .unwrap()
         .unwrap_err();
-    assert_eq!(err.to_string(), "Stopped");
+    assert_eq!(err.to_string(), "Interrompido");
     assert_eq!(lab.clicks(), 0);
     assert_eq!(lab.rt.lock.state(), "idle");
 }
@@ -1577,7 +1577,7 @@ async fn an_open_app_is_not_proof_of_a_requested_click() {
         .run("Open Notes and click Refresh Metrics")
         .await
         .unwrap_err();
-    assert!(e.to_string().contains("before completing"));
+    assert!(e.to_string().contains("antes de concluir"));
     assert_eq!(lab.launches(), 1);
     assert_eq!(lab.clicks(), 0);
 }
@@ -1597,7 +1597,7 @@ async fn a_transient_blank_view_cannot_authorize_another_step() {
         screen(),
     );
     let e = lab.run(GOAL).await.unwrap_err();
-    assert!(e.to_string().contains("won’t repeat"), "{e}");
+    assert!(e.to_string().contains("não vou repetir"), "{e}");
     assert_eq!(lab.clicks(), 1);
     assert_eq!(lab.screens(), [true]);
 }
@@ -1612,7 +1612,7 @@ async fn history_survives_reopening_and_respects_clear_and_origin() {
         .await
         .unwrap_err()
         .to_string()
-        .contains("Read the active window"));
+        .contains("Ler a janela ativa"));
     assert_eq!(lab.launches(), 0);
     let dir = lab._dir.path();
     let s = Store::open(dir).unwrap();
@@ -1661,7 +1661,7 @@ async fn planner_gets_one_chance_to_recover_an_early_finish() {
 
 #[tokio::test]
 async fn grok_checks_actual_control_before_opening_x_even_with_yolo() {
-    for (unreadable, reason) in [(true, "Accessibility"), (false, "reconnecting")] {
+    for (unreadable, reason) in [(true, "Acessibilidade"), (false, "reconectando")] {
         let lab = Scenario::new(
             Device {
                 grok: true,
@@ -1711,7 +1711,7 @@ async fn grok_submits_once_waits_and_inspects_three_new_posts() {
     assert!(result["answer"]
         .as_str()
         .unwrap()
-        .contains("Checked 3 posts"));
+        .contains("Conferi 3 posts"));
     assert_eq!(lab.rt.store.conversation().unwrap().len(), 1);
     assert_eq!(lab.rt.lock.state(), "idle");
 }
@@ -1740,7 +1740,7 @@ async fn grok_keeps_only_verified_posts_when_the_window_changes() {
     assert_eq!(lab.launches(), 3);
     assert_eq!(result["rows"].as_array().unwrap().len(), 1);
     assert_eq!(result["rows"][0]["author"], "@first");
-    assert!(result["answer"].as_str().unwrap().contains("Focus changed"));
+    assert!(result["answer"].as_str().unwrap().contains("O foco mudou"));
     assert_eq!(lab.rt.lock.state(), "idle");
 }
 

@@ -141,9 +141,9 @@ jobs:
           New-Item -ItemType Directory -Force release, artifacts/portable
           Copy-Item "$bin/bundle/nsis/*.exe" release/
           if (Test-Path "$bin/bundle/msi/*.msi") { Copy-Item "$bin/bundle/msi/*.msi" release/ }
-          Copy-Item "$bin/reflexdesk.exe" artifacts/portable/Hover.exe
+          Copy-Item "$bin/reflexdesk.exe" artifacts/portable/Atelie.exe
           if (Test-Path "$bin/WebView2Loader.dll") { Copy-Item "$bin/WebView2Loader.dll" artifacts/portable/ }
-          Compress-Archive -Path 'artifacts/portable/*' -DestinationPath release/Hover-Windows-${{ matrix.arch }}.zip
+          Compress-Archive -Path 'artifacts/portable/*' -DestinationPath release/Atelie-Windows-${{ matrix.arch }}.zip
           node scripts/pack-guard.mjs
           Get-ChildItem release -File | ForEach-Object {
             $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()

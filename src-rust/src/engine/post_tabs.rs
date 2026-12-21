@@ -28,6 +28,16 @@ impl Scope {
             (Self::Links, false) => "links",
         }
     }
+    fn shown(self, n: usize) -> &'static str {
+        match (self, n == 1) {
+            (Self::Posts, true) => "post",
+            (Self::Posts, false) => "posts",
+            (Self::Headlines | Self::TopHeadlines, true) => "manchete",
+            (Self::Headlines | Self::TopHeadlines, false) => "manchetes",
+            (Self::Links, true) => "link",
+            (Self::Links, false) => "links",
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -43,6 +53,14 @@ impl Destination {
             (Self::Tab, true) => "tabs",
             (Self::Window, false) => "window",
             (Self::Window, true) => "windows",
+        }
+    }
+    fn shown(self, plural: bool) -> &'static str {
+        match (self, plural) {
+            (Self::Tab, false) => "aba",
+            (Self::Tab, true) => "abas",
+            (Self::Window, false) => "janela",
+            (Self::Window, true) => "janelas",
         }
     }
 }
@@ -128,7 +146,7 @@ pub(super) struct CloseRequest {
 
 pub(super) fn close_request(goal: &str) -> Option<CloseRequest> {
     static EXPLICIT: LazyLock<regex::Regex> = LazyLock::new(|| {
-        regex::Regex::new(r"^close (?:all (?:of )?)?(?:the |those |these )?tabs (?:that )?(?:you|hover|it) (?:just |recently )?opened(?: (?:just now|earlier))?$").unwrap()
+        regex::Regex::new(r"^close (?:all (?:of )?)?(?:the |those |these )?tabs (?:that )?(?:you|hover|it) (?:just |recently )?opened(?: (?:just now|earlier))?$|^fech(?:e|a|ar) (?:todas )?(?:as |essas |estas )?abas que (?:(?:você|voce|o ateliê|o atelie) )?(?:acabou de abrir|abriu)(?: agora)?$").unwrap()
     });
     static RECENT: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(concat!(
@@ -500,7 +518,7 @@ async fn post_choices(
     if let Some(headings) = article_headings(links) {
         return Ok(headings);
     }
-    ensure!(links.len() <= 300, "The page has too many links to identify its posts reliably. Narrow the page and try again.");
+    ensure!(links.len() <= 300, "A página tem links demais para identificar os posts com segurança. Reduza a página e tente novamente.");
     static INLINE_URL: LazyLock<regex::Regex> =
         LazyLock::new(|| regex::Regex::new(r#"(?i)\b(?:https?://|www\.)[^\s<>"']+"#).unwrap());
     let evidence: Vec<_> = links
@@ -524,12 +542,12 @@ Candidates: {evidence}"#
         engine.brain.classify_post_links(c, &prompt),
     )
     .await
-    .context("The model took too long to identify post links")??;
+    .context("O modelo demorou demais para identificar os links dos posts")??;
     let selection: LinkSelection = serde_json::from_value(providers::object(&raw)?)
-        .context("The model returned an invalid list of post links")?;
+        .context("O modelo retornou uma lista inválida de links de posts")?;
     ensure!(
         selection.ids.iter().all(|&i| i < links.len()),
-        "The model selected a link outside the current page"
+        "O modelo escolheu um link fora da página atual"
     );
     Ok(selection
         .ids
@@ -544,7 +562,7 @@ fn tab_snapshot(device: &dyn DesktopDriver, window: &WindowInfo) -> Result<BTree
     let tabs: BTreeSet<_> = ids.iter().copied().collect();
     ensure!(
         !ids.is_empty() && tabs.len() == ids.len() && !tabs.contains(&0),
-        "Hover couldn’t verify the browser tab identities"
+        "O Ateliê não conseguiu verificar as abas do navegador"
     );
     Ok(tabs)
 }
@@ -570,11 +588,11 @@ impl Run<'_> {
         }
         ensure!(
             self.mode != Mode::Background,
-            "Choose a desktop mode to open browser tabs"
+            "Escolha um modo desktop para abrir abas do navegador"
         );
         ensure!(
             c.p.screen,
-            "Turn on Read the active window to open links from this page"
+            "Ative “Ler a janela ativa” para abrir links desta página"
         );
         self.ready().await?;
         let engine = self.engine;
@@ -633,7 +651,7 @@ impl Run<'_> {
             {
                 ensure!(
                     engine.device.permissions().accessibility,
-                    "Allow Accessibility for Hover to read the browser's links."
+                    "Permita Acessibilidade para o Ateliê ler os links do navegador."
                 );
             }
             if let Some(chat) = self.chat.filter(|_| self.origin == Origin::Voice) {
@@ -655,14 +673,14 @@ impl Run<'_> {
                     );
                 }
                 let answer = if picker {
-                    "Which display has the source feed open? Click its Use this display button or tell me which screen."
+                    "Em qual tela está aberto o feed de origem? Clique em Usar esta tela nela ou me diga qual é."
                 } else {
-                    "Which display has the source feed open?"
+                    "Em qual tela está aberto o feed de origem?"
                 };
                 self.log(
                     "complete",
                     answer,
-                    "Waiting for the source display",
+                    "Aguardando a tela de origem",
                     None,
                     None,
                     None,
@@ -672,10 +690,10 @@ impl Run<'_> {
                     "waiting_for":"user to name the source display","tool":"run_desktop_task"}})));
             }
             if display_id.is_some() {
-                bail!("The requested display has no visible browser window with the source feed.");
+                bail!("A tela pedida não tem uma janela de navegador visível com o feed de origem.");
             }
             bail!(
-                "Bring the source page to the front in your browser so Hover can read its links."
+                "Traga a página de origem para a frente no navegador para o Ateliê ler os links."
             );
         };
         if let Some(chat) = self.chat {
@@ -686,20 +704,20 @@ impl Run<'_> {
         }
         ensure!(
             !page.restricted && !guard::private_window(&page.window),
-            "Protected browser window excluded"
+            "Janela de navegador protegida excluída"
         );
         engine.event("desktop", json!({"req_id":self.id,"mode":self.mode}));
         let source = web_url(&page.document).context(
-            "Hover couldn’t read the active web page’s address. Wait for it to load and try again.",
+            "O Ateliê não conseguiu ler o endereço da página ativa. Espere carregar e tente novamente.",
         )?;
         c.p.require_network()?;
         let links = page.links.take().context(
-            "The current page could not be read completely. Wait for it to load and try again.",
+            "Não foi possível ler a página atual por completo. Espere carregar e tente novamente.",
         )?;
         let links = candidates(links, scope, &source, &c.k.redactor);
         ensure!(
             !links.is_empty(),
-            "I couldn’t find links to open on this page."
+            "Não encontrei links para abrir nesta página."
         );
         let mut choices = match scope {
             Scope::Links => (0..links.len()).collect(),
@@ -722,13 +740,13 @@ impl Run<'_> {
             choices.retain(|&index| !links[index].link.pinned);
             ensure!(
                 !found || !choices.is_empty(),
-                "All identified posts on this page are pinned."
+                "Todos os posts identificados nesta página estão fixados."
             );
         }
         if let Some(limit) = limit {
             ensure!(
                 choices.len() >= limit,
-                "Only {} matching posts or links are visible on the source page.",
+                "Só {} posts ou links correspondentes estão visíveis na página de origem.",
                 choices.len()
             );
             choices.truncate(limit);
@@ -736,41 +754,41 @@ impl Run<'_> {
         let total = choices.len();
         ensure!(
             total > 0,
-            "I couldn’t identify any matching {} on this page.",
-            scope.noun(2)
+            "Não encontrei {} correspondentes nesta página.",
+            scope.shown(2)
         );
         ensure!(
             total <= 50,
-            "This page has more than 50 matching links. Narrow the page and try again."
+            "Esta página tem mais de 50 links correspondentes. Reduza a página e tente novamente."
         );
         let urls: Vec<_> = choices
             .into_iter()
             .map(|i| links[i].url.as_str().to_owned())
             .collect();
-        let noun = scope.noun(total);
-        let place = destination.noun(true);
-        let proposal = format!("Open {total} {noun} in separate {place}");
-        self.via = "Direct · Browser links".into();
+        let noun = scope.shown(total);
+        let place = destination.shown(true);
+        let proposal = format!("Abrir {total} {noun} em {place} separadas");
+        self.via = "Direto · Links do navegador".into();
         self.step = 1;
         if !self.mode.drives_desktop() {
             self.log(
                 "preview",
                 &proposal,
-                "No destinations opened",
+                "Nenhum destino aberto",
                 None,
                 None,
                 None,
             )?;
-            return Ok(Some(json!({"message":format!("Preview · {proposal}."),
+            return Ok(Some(json!({"message":format!("Prévia · {proposal}."),
                 "proposed":proposal,"needs_drive":self.mode==Mode::DryRun})));
         }
         ensure!(
             destination == Destination::Window || page.tabs > 0,
-            "Hover couldn’t verify the current browser’s tab strip."
+            "O Ateliê não conseguiu verificar a barra de abas do navegador."
         );
         ensure!(
             std::env::var_os("REFLEXDESK_TARGET_PID").is_none(),
-            "This session is limited to the selected application"
+            "Esta sessão está limitada ao aplicativo selecionado"
         );
         engine.device.require_control()?;
         let frame = Frame {
@@ -786,7 +804,7 @@ impl Run<'_> {
                 Verdict::Allow => {}
                 Verdict::Confirm(reason) => review = Some(reason),
                 Verdict::Block(reason) => bail!("{reason}"),
-                _ => bail!("Could not validate the proposed browser tabs"),
+                _ => bail!("Não foi possível validar as abas propostas"),
             }
         }
         if let Some(reason) = review {
@@ -799,9 +817,9 @@ impl Run<'_> {
                 reason,
                 details: match destination {
                     Destination::Tab => {
-                        "Open links from the current page in the original browser window."
+                        "Abrir links da página atual na janela original do navegador."
                     }
-                    Destination::Window => "Open each link in its own new browser window.",
+                    Destination::Window => "Abrir cada link em uma nova janela do navegador.",
                 }
                 .into(),
                 probability: 0.,
@@ -846,20 +864,20 @@ impl Run<'_> {
                     }
                     next
                 }
-                Err(e) => bail!("Verified {opened} of {total} new {place}. {e}"),
+                Err(e) => bail!("Verifiquei {opened} de {total} novas {place}. {e}"),
             };
         }
         let answer = if total == 1 {
-            format!("Opened 1 {noun} in a new {}.", destination.noun(false))
+            format!("Abri 1 {noun} em uma nova {}.", destination.shown(false))
         } else {
-            format!("Opened {total} {noun} in separate {place}.")
+            format!("Abri {total} {noun} em {place} separadas.")
         };
         self.log(
             "verified",
             &answer,
             match destination {
-                Destination::Tab => "New tabs verified in the original browser window",
-                Destination::Window => "Separate browser windows verified",
+                Destination::Tab => "Novas abas verificadas na janela original do navegador",
+                Destination::Window => "Janelas separadas do navegador verificadas",
             },
             None,
             None,
@@ -899,14 +917,14 @@ impl Run<'_> {
         let engine = self.engine;
         let scope = self
             .chat
-            .context("This request has no conversation context")?;
+            .context("Este pedido não tem contexto de conversa")?;
         let (window, tabs, parent) = {
             let chat = scope.lock().unwrap();
             let batch = chat
                 .browser_tabs
                 .as_ref()
                 .filter(|batch| request.explicit || batch.implicit)
-                .context("Which items should I close? Specify the tabs or windows you mean.")?;
+                .context("Quais itens devo fechar? Diga quais abas ou janelas.")?;
             ensure!(
                 request.count.is_none_or(|count| count == batch.tabs.len())
                     && request.scope.is_none_or(|scope| scope == batch.scope)
@@ -915,7 +933,7 @@ impl Run<'_> {
                         .browser
                         .as_deref()
                         .is_none_or(|browser| navigation::same_app(browser, &batch.window.app)),
-                "The follow-up describes a different set of tabs than the verified batch."
+                "O pedido descreve outras abas, diferentes do grupo verificado."
             );
             (
                 batch.window.clone(),
@@ -925,29 +943,29 @@ impl Run<'_> {
         };
         ensure!(
             c.p.screen,
-            "Turn on Read the active window to identify the tabs"
+            "Ative “Ler a janela ativa” para identificar as abas"
         );
         ensure!(
             self.mode != Mode::Background,
-            "Choose a desktop mode to close tabs"
+            "Escolha um modo desktop para fechar abas"
         );
-        self.via = "Direct · Browser tabs".into();
+        self.via = "Direto · Abas do navegador".into();
         if !self.mode.drives_desktop() {
             return Ok(
-                json!({"message":"Preview · Close the browser tabs opened in this chat.",
-                "proposed":"Close the tabs opened in this chat","needs_drive":self.mode==Mode::DryRun}),
+                json!({"message":"Prévia · Fechar as abas do navegador abertas nesta conversa.",
+                "proposed":"Fechar as abas abertas nesta conversa","needs_drive":self.mode==Mode::DryRun}),
             );
         }
         ensure!(
             std::env::var_os("REFLEXDESK_TARGET_PID").is_none(),
-            "This session is limited to the selected application"
+            "Esta sessão está limitada ao aplicativo selecionado"
         );
-        engine.event("desktop", json!({"req_id":self.id,"mode":self.mode,"activity":"Closing tabs opened in this chat"}));
+        engine.event("desktop", json!({"req_id":self.id,"mode":self.mode,"activity":"Fechando as abas abertas nesta conversa"}));
         engine.device.require_control()?;
         let proposal = if tabs.len() == 1 {
-            "Close 1 tab opened in this chat".into()
+            "Fechar 1 aba aberta nesta conversa".into()
         } else {
-            format!("Close {} tabs opened in this chat", tabs.len())
+            format!("Fechar {} abas abertas nesta conversa", tabs.len())
         };
         self.log("routing", &proposal, "", None, None, None)?;
         self.ready().await?;
@@ -963,7 +981,7 @@ impl Run<'_> {
             if current.contains(&tab) {
                 ensure!(
                     current.len() > 1,
-                    "Closing this tab would close the browser window"
+                    "Fechar esta aba fecharia a janela do navegador"
                 );
                 let dev = engine.device.clone();
                 let pinned = window.clone();
@@ -973,7 +991,7 @@ impl Run<'_> {
                     dev.close_browser_tab(&pinned, tab, &lock, ticket)
                 })
                 .await?
-                .map_err(|err| anyhow::anyhow!("Closed {closed} tabs. {err}"))?;
+                .map_err(|err| anyhow::anyhow!("Fechei {closed} abas. {err}"))?;
                 current.remove(&tab);
                 let start = Instant::now();
                 let mut verified = false;
@@ -994,10 +1012,10 @@ impl Run<'_> {
                         now.len() == current.len() + 1
                             && now.contains(&tab)
                             && current.is_subset(&now),
-                        "Closed {closed} tabs. The browser tab strip changed during verification."
+                        "Fechei {closed} abas. A barra de abas do navegador mudou durante a verificação."
                     );
                 }
-                ensure!(verified, "Closed {closed} tabs. The browser did not verify the latest closure. Check for an unsaved-changes dialog.");
+                ensure!(verified, "Fechei {closed} abas. O navegador não confirmou o último fechamento. Veja se há um aviso de alterações não salvas.");
                 closed += 1;
             } else {
                 missing += 1;
@@ -1007,17 +1025,17 @@ impl Run<'_> {
             }
         }
         scope.lock().unwrap().browser_tabs.take();
-        let noun = if closed == 1 { "tab" } else { "tabs" };
+        let noun = if closed == 1 { "aba" } else { "abas" };
         let answer = match (closed, missing) {
-            (0, _) => "Those tabs are already closed.".into(),
-            (_, 0) => format!("Closed {closed} {noun} opened in this chat."),
-            _ => format!("Closed {closed} {noun} opened in this chat. {missing} already closed."),
+            (0, _) => "Essas abas já estão fechadas.".into(),
+            (_, 0) => format!("Fechei {closed} {noun} desta conversa."),
+            _ => format!("Fechei {closed} {noun} desta conversa. {missing} já estavam fechadas."),
         };
         self.step = closed;
         self.log(
             "verified",
             &answer,
-            "Verified browser tab identities",
+            "Abas do navegador verificadas",
             None,
             None,
             None,
@@ -1075,7 +1093,7 @@ impl Run<'_> {
             if destination == Destination::Window {
                 ensure!(
                     pinned.window.pid == current.window.pid,
-                    "Another browser took focus."
+                    "Outro navegador ficou em foco."
                 );
                 if current.window.id != 0
                     && !previous_windows.contains(&current.window.id)
@@ -1085,13 +1103,13 @@ impl Run<'_> {
                 }
                 continue;
             }
-            ensure!(pinned.same_window(&current), "The browser window changed.");
+            ensure!(pinned.same_window(&current), "A janela do navegador mudou.");
             if current.tabs == 0 {
                 continue;
             }
             ensure!(
                 (pinned.tabs..=pinned.tabs + 1).contains(&current.tabs),
-                "The browser's tab count changed unexpectedly."
+                "O número de abas do navegador mudou inesperadamente."
             );
             // The OS accepted the link for this browser. A new tab is observable
             // even when the website redirects or opens it in the background.
@@ -1114,8 +1132,8 @@ impl Run<'_> {
             }
         }
         bail!(
-            "The browser did not verify a separate {} for the next link.",
-            destination.noun(false)
+            "O navegador não confirmou uma nova {} para o próximo link.",
+            destination.shown(false)
         )
     }
 }
@@ -1155,6 +1173,13 @@ mod tests {
             close_request("Close those tabs you opened.").map(|r| r.explicit),
             Some(true)
         );
+        for goal in [
+            "Feche as abas que você acabou de abrir.",
+            "fecha as abas que o Ateliê abriu",
+        ] {
+            assert_eq!(close_request(goal).map(|r| r.explicit), Some(true), "{goal}");
+        }
+        assert!(close_request("Feche as abas que eu abri.").is_none());
         for goal in [
             "Close the tabs that were opened.",
             "Close the tabs that were opened for the posts.",

@@ -34,7 +34,7 @@ impl Voice {
                 && prefs.voice != Speech::Text
                 && !prefs.local_only
                 && self.call.lock().unwrap().is_none(),
-            "Select Direct input before starting a new call"
+            "Selecione Entrada direta antes de iniciar uma nova chamada"
         );
         // SAFETY: no borrowed state crosses the FFI or the blocking task.
         // Permission alone never starts a device or the voice provider.
@@ -45,13 +45,13 @@ impl Voice {
         let prefs = rt.preferences();
         ensure!(
             self.current(id) && prefs.direct_mic && prefs.mic.is_empty(),
-            "Direct input needs an active call and the system default microphone"
+            "A Entrada direta precisa de uma chamada ativa e do microfone padrão do sistema"
         );
         let (input, rate) = tokio::task::spawn_blocking(|| -> Result<_> {
             let mut rate = 0;
             // SAFETY: rate is out-only for the duration of the call.
             let source = NonNull::new(unsafe { hv_direct_start(&mut rate) }).context(
-                "Direct microphone unavailable. Check the input or switch off Direct input.",
+                "Microfone direto indisponível. Verifique a entrada ou desative a Entrada direta.",
             )?;
             Ok((
                 Input {
@@ -67,7 +67,7 @@ impl Voice {
             let call = active
                 .as_mut()
                 .filter(|c| c.id == id && c.direct.is_none())
-                .context("This call cannot open a second microphone")?;
+                .context("Esta chamada não pode abrir um segundo microfone")?;
             call.direct = Some(input);
         }
         // A crashed or suspended webview cannot leave capture running.
@@ -102,7 +102,7 @@ impl Voice {
             .as_mut()
             .filter(|c| c.id == id)
             .and_then(|c| c.direct.as_mut())
-            .context("Direct input closed")?;
+            .context("A Entrada direta foi fechada")?;
         let mut samples = [0i16; 16384];
         // SAFETY: the handle is pinned by this guard. The capacity matches the array.
         let count = unsafe {
@@ -114,7 +114,7 @@ impl Voice {
         };
         ensure!(
             count >= 0 && count as usize <= samples.len(),
-            "Microphone disconnected"
+            "Microfone desconectado"
         );
         input.last_read = Instant::now();
         if count == 0 || muted {

@@ -633,11 +633,11 @@ fn main() -> Result<()> {
                         if kind=="step"{
                             println!("step {} {} {}",payload["message"], payload["reason"],payload["clocks"]["decision"]);
                             let reason=payload["reason"].as_str().unwrap_or("");
-                            if payload["message"]=="Checked Best Buy Canada"{
-                                out.lock().unwrap()["reviewed"]=json!(reason.contains("reviews read") && !reason.contains("0 reviews read"));
+                            if payload["message"]=="Best Buy Canada conferida"{
+                                out.lock().unwrap()["reviewed"]=json!(reason.contains("avaliações lidas") && !reason.contains("0 avaliações lidas"));
                             }
-                            if payload["message"]=="Sources ready"{
-                                out.lock().unwrap()["withSources"]=json!(!reason.starts_with('0') && reason.contains("source"));
+                            if payload["message"]=="Fontes prontas"{
+                                out.lock().unwrap()["withSources"]=json!(!reason.starts_with('0') && reason.contains("fonte"));
                             }
                         }
                         let _=handle.emit_to("widget","desk",json!({"kind":kind,"payload":payload}));

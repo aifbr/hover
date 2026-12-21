@@ -33,7 +33,7 @@ export async function startFish({ sessionToken, invoke, update, deviceId, microp
       onAgentResponse: ({ segmentId, text }) =>
         update({ type: 'text', role: 'agent', segmentId, text, final: true }),
       onDisconnect: ({ reason }) => update({ type: 'ended', reason }),
-      onError: (e) => update({ type: 'error', message: e.code || 'Voice session unavailable' }),
+      onError: (e) => update({ type: 'error', message: e.code || 'Sessão de voz indisponível' }),
       onStatusChange: (status) => update({ type: 'status', status }),
     },
   })

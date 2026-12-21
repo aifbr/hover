@@ -19,17 +19,17 @@ fn missing_access_and_an_offline_monitor_have_different_recovery_steps() {
         platform: "macos",
         ..reflexdesk::platform::Capabilities::everything()
     };
-    assert!(p.control_issue_on(&mac).contains("Input Monitoring"));
+    assert!(p.control_issue_on(&mac).contains("Monitoramento de Entrada"));
     p.monitor_allowed = true;
-    assert!(p.control_issue_on(&mac).contains("reconnecting"));
+    assert!(p.control_issue_on(&mac).contains("reconectando"));
     p.accessibility = false;
-    assert!(p.control_issue_on(&mac).contains("Accessibility"));
+    assert!(p.control_issue_on(&mac).contains("Acessibilidade"));
     let windows = reflexdesk::platform::Capabilities {
         platform: "windows",
         ..mac
     };
-    assert!(!p.control_issue_on(&windows).contains("Accessibility"));
-    assert!(p.control_issue_on(&windows).contains("input monitor"));
+    assert!(!p.control_issue_on(&windows).contains("Acessibilidade"));
+    assert!(p.control_issue_on(&windows).contains("monitor de entrada"));
     let none = reflexdesk::platform::Capabilities {
         platform: "linux",
         desktop_control: false,
@@ -37,7 +37,7 @@ fn missing_access_and_an_offline_monitor_have_different_recovery_steps() {
     };
     assert!(p
         .control_issue_on(&none)
-        .contains("not available on this operating system"));
+        .contains("não está disponível neste sistema operacional"));
 }
 
 fn frame(label: &str) -> Frame {
@@ -590,7 +590,7 @@ async fn code_proposals_fail_before_network_on_credential_data() {
     )
     .await
     .unwrap_err();
-    assert!(bad.to_string().contains("Remove secrets"))
+    assert!(bad.to_string().contains("Remova os segredos"))
 }
 #[test]
 fn bound_voice_tools_must_have_the_right_names_and_client_type() {
@@ -1513,11 +1513,11 @@ fn a_stand_in_pick_is_reviewed_or_refused_never_silently_trusted() {
     };
     assert!(matches!(
         judge(&f, &step, &stand_in, Mode::Drive, Origin::Local, false),
-        Verdict::Confirm(reason) if reason.contains("Decision 2 did not answer")
+        Verdict::Confirm(reason) if reason.contains("O Decision 2 não respondeu")
     ));
     assert!(matches!(
         judge(&f, &step, &stand_in, Mode::Yolo, Origin::Local, false),
-        Verdict::Block(reason) if reason.contains("Decision 2 did not answer")
+        Verdict::Block(reason) if reason.contains("O Decision 2 não respondeu")
     ));
 }
 

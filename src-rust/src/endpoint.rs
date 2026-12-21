@@ -70,7 +70,7 @@ impl<'a> Target<'a> {
                     p.compatible_json,
                 )
             }
-            _ => bail!("This provider uses a native connection"),
+            _ => bail!("Este provedor usa uma conexão nativa"),
         };
         Ok(Self {
             base,
@@ -105,12 +105,12 @@ impl<'a> Target<'a> {
             _ => "models",
         };
         let req = self.authorize(self.client(http).get(format!("{}/{path}", self.base)));
-        let data = request(req.timeout(Duration::from_secs(12)), "Model directory").await?;
+        let data = request(req.timeout(Duration::from_secs(12)), "Diretório de modelos").await?;
         let items = data["data"]
             .as_array()
             .or_else(|| data["models"].as_array())
             .or_else(|| data.as_array())
-            .context("This server has no model directory. Enter a model ID.")?;
+            .context("Este servidor não tem diretório de modelos. Digite o ID de um modelo.")?;
         let names: BTreeSet<_> = items
             .iter()
             .filter_map(|item| {
@@ -126,7 +126,7 @@ impl<'a> Target<'a> {
             .collect();
         ensure!(
             !names.is_empty(),
-            "No models listed. Install a model or enter its ID."
+            "Nenhum modelo listado. Instale um modelo ou digite o ID dele."
         );
         Ok(names.into_iter().collect())
     }
@@ -165,7 +165,7 @@ impl<'a> Target<'a> {
         }
     }
     pub(crate) async fn button_plan(&self, http: &Client, prompt: &str) -> Result<String> {
-        ensure!(self.local, "Local planner required");
+        ensure!(self.local, "É necessário um planejador local");
         let (path, mut body) = self.encode(prompt, None, true);
         let schema = json!({"type":"object","additionalProperties":false,"properties":{
             "steps":{"type":"array","maxItems":10,"items":{"type":"object","additionalProperties":false,
@@ -269,7 +269,7 @@ impl<'a> Target<'a> {
     }
 }
 fn text_parts(data: &Value, kind: &str) -> Result<String> {
-    let items = data.as_array().context("Missing text content")?;
+    let items = data.as_array().context("Conteúdo de texto ausente")?;
     ensure!(
         !items.iter().any(|p| matches!(
             p["type"].as_str(),
@@ -300,7 +300,7 @@ impl Protocol {
         }
     }
     fn decode(self, data: &Value) -> Result<String> {
-        ensure!(data["error"].is_null(), "Model server returned an error");
+        ensure!(data["error"].is_null(), "O servidor do modelo retornou um erro");
         let text = match self {
             Self::Messages => {
                 ensure!(
@@ -310,7 +310,7 @@ impl Protocol {
                                 data["stop_reason"].as_str(),
                                 Some("end_turn" | "stop_sequence" | "stop")
                             )),
-                    "The model stopped before answering"
+                    "O modelo parou antes de responder"
                 );
                 text_parts(&data["content"], "text")?
             }
@@ -318,7 +318,7 @@ impl Protocol {
                 ensure!(
                     (data["status"].is_null() || data["status"] == "completed")
                         && data["incomplete_details"].is_null(),
-                    "Incomplete model response"
+                    "Resposta do modelo incompleta"
                 );
                 let mut out = String::new();
                 if let Some(items) = data["output"].as_array() {
@@ -327,12 +327,12 @@ impl Protocol {
                             Some("message") if item["role"] == "assistant" => {
                                 ensure!(
                                     item["status"].is_null() || item["status"] == "completed",
-                                    "Incomplete assistant message"
+                                    "Mensagem do assistente incompleta"
                                 );
                                 out += &text_parts(&item["content"], "output_text")?
                             }
                             Some("reasoning") => {}
-                            _ => bail!("Unexpected response type"),
+                            _ => bail!("Tipo de resposta inesperado"),
                         }
                     }
                 } else if let Some(t) = data["output_text"].as_str() {
@@ -345,7 +345,7 @@ impl Protocol {
                     let first = &data["choices"][0];
                     ensure!(
                         first["finish_reason"] != "length",
-                        "The model ran out of output room before answering. Reasoning models need a larger budget: choose a faster model for desktop steps."
+                        "O modelo ficou sem espaço de saída antes de responder. Modelos de raciocínio precisam de um orçamento maior: escolha um modelo mais rápido para as etapas no desktop."
                     );
                     ensure!(
                         first["finish_reason"].is_null()
@@ -353,14 +353,14 @@ impl Protocol {
                                 first["finish_reason"].as_str(),
                                 Some("stop" | "end_turn" | "eos" | "eos_token")
                             ),
-                        "The model stopped before answering"
+                        "O modelo parou antes de responder"
                     );
                     &first["message"]
                 } else {
                     ensure!(
                         (data["done"].is_null() || data["done"] == true)
                             && (data["done_reason"].is_null() || data["done_reason"] == "stop"),
-                        "Incomplete local response"
+                        "Resposta local incompleta"
                     );
                     &data["message"]
                 };
@@ -372,7 +372,7 @@ impl Protocol {
                             || message["tool_calls"]
                                 .as_array()
                                 .is_some_and(|a| a.is_empty())),
-                    "Expected a plain assistant reply"
+                    "Era esperada uma resposta simples do assistente"
                 );
                 if let Some(s) = message["content"].as_str() {
                     s.to_owned()
@@ -381,7 +381,7 @@ impl Protocol {
                 }
             }
         };
-        ensure!(!text.trim().is_empty(), "No usable model response");
+        ensure!(!text.trim().is_empty(), "Nenhuma resposta utilizável do modelo");
         Ok(text)
     }
 }

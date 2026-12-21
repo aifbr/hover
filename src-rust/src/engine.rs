@@ -1091,7 +1091,7 @@ impl Brain for Network {
         c.record(&pick.usage)?;
         ensure!(
             pick.injection < 0.45,
-            "Untrusted screen instructions detected. No input sent."
+            "Instruções não confiáveis detectadas na tela. Nenhuma entrada enviada."
         );
         Ok(Some(pick))
     }
@@ -1367,13 +1367,13 @@ impl Runtime {
         self.connection
             .clone()
             .try_read_owned()
-            .context("Finish the connection change first")
+            .context("Conclua a mudança de conexão primeiro")
     }
     pub fn edit(&self) -> Result<tokio::sync::OwnedRwLockWriteGuard<()>> {
         self.connection
             .clone()
             .try_write_owned()
-            .context("Finish the current task or voice call before switching connections")
+            .context("Conclua a tarefa atual ou a chamada de voz antes de trocar de conexão")
     }
     /// The UI is the only caller. Keep changing modes independent of a live
     /// call, but serialize the decision with the start of each desktop task.
@@ -1383,7 +1383,7 @@ impl Runtime {
             let mut active_mode = self.mode.lock().unwrap();
             ensure!(
                 self.lock.state() == "idle",
-                "Stop the active run before changing mode"
+                "Pare a execução ativa antes de mudar o modo"
             );
             let mut saved = self.prefs.write().unwrap();
             let mut next = saved.clone();
@@ -1422,19 +1422,19 @@ impl Runtime {
         // nothing. The bar shows this instead of "Ready" on a fresh install.
         let needs = match p.vessel {
             Vessel::Gemini | Vessel::Carbon if !k.present("google") => {
-                "Add a Google API key, or choose another model in Connections"
+                "Adicione uma chave de API do Google ou escolha outro modelo em Conexões"
             }
             Vessel::Openai if !k.present("openai") => {
-                "Add an OpenAI API key, or choose another model in Connections"
+                "Adicione uma chave de API da OpenAI ou escolha outro modelo em Conexões"
             }
             Vessel::Anthropic if !k.present("anthropic") => {
-                "Add an Anthropic API key, or choose another model in Connections"
+                "Adicione uma chave de API da Anthropic ou escolha outro modelo em Conexões"
             }
             Vessel::Codex if providers::executable("codex").is_none() => {
-                "Install the Codex command line tool, or choose another model in Connections"
+                "Instale a ferramenta de linha de comando do Codex ou escolha outro modelo em Conexões"
             }
             Vessel::Claude if !p.claude_use_token && providers::executable("claude").is_none() => {
-                "Install Claude Code, or choose another model in Connections"
+                "Instale o Claude Code ou escolha outro modelo em Conexões"
             }
             _ => "",
         };
@@ -1446,7 +1446,7 @@ impl Runtime {
         task: impl std::future::Future<Output = Result<T>>,
     ) -> Result<T> {
         let mut stops = self.stop_events.subscribe();
-        tokio::select! {biased;_=stops.changed()=>bail!("Stopped"),result=task=>result}
+        tokio::select! {biased;_=stops.changed()=>bail!("Interrompido"),result=task=>result}
     }
     pub fn stop(&self) {
         self.halt(true);
@@ -1489,18 +1489,18 @@ impl Runtime {
     // This method has no tool or network route. Only the local confirmation window may answer.
     pub fn respond(&self, nonce: &str, allow: bool) -> Result<()> {
         let mut pending = self.pending.lock().unwrap();
-        let item = pending.as_ref().context("No pending action")?;
+        let item = pending.as_ref().context("Nenhuma ação pendente")?;
         ensure!(
             item.card.nonce == nonce && item.created.elapsed().as_secs() < REVIEW_TTL,
-            "Approval expired or incorrect"
+            "Aprovação expirada ou incorreta"
         );
         let item = pending.take().unwrap();
         drop(pending);
         if allow {
-            ensure!(self.lock.approved(item.ticket), "Run cancelled");
+            ensure!(self.lock.approved(item.ticket), "Execução cancelada");
             item.answer
                 .send(true)
-                .map_err(|_| anyhow::anyhow!("Approval no longer active"))?;
+                .map_err(|_| anyhow::anyhow!("A aprovação não está mais ativa"))?;
         } else {
             // Tell the waiting step first, then end the run. Ending the run
             // wakes its cancellation watcher, which can drop the waiting step
@@ -1545,7 +1545,7 @@ impl Runtime {
         if let Some(value) = std::env::var_os("REFLEXDESK_TARGET_PID") {
             ensure!(
                 value.to_str().and_then(|v| v.parse::<u32>().ok()) == Some(f.window.pid),
-                "The selected application is no longer in front"
+                "O aplicativo selecionado não está mais em primeiro plano"
             );
         }
         self.keys.read().unwrap().redactor.inspect_fields(&mut f);
@@ -1568,7 +1568,7 @@ impl Runtime {
     pub fn web_block(&self, title: String) {
         *self.web_alert.lock().unwrap() = Some((Instant::now(), title));
         self.stop();
-        self.event("notice",json!({"message":"Browser inspection found untrusted instructions. Desktop control stopped."}));
+        self.event("notice",json!({"message":"A inspeção do navegador encontrou instruções não confiáveis. O controle do desktop foi interrompido."}));
     }
     pub async fn collect(
         &self,
@@ -1599,7 +1599,7 @@ impl Runtime {
         let p = self.preferences();
         ensure!(
             !k.redactor.secret(q) && !guard::injected(q),
-            "Sensitive or untrusted text cannot be stored or searched"
+            "Texto sensível ou não confiável não pode ser salvo nem pesquisado"
         );
         let vec = if p.embedding && !q.is_empty() {
             providers::embedding(&self.http, &k, q).await?
@@ -1622,11 +1622,11 @@ impl Runtime {
     ) -> Result<Value> {
         let p = self.preferences();
         let k = self.secrets();
-        ensure!(p.screen, "Enable screen context in Connections");
+        ensure!(p.screen, "Ative o contexto da tela em Conexões");
         if displays::inventory_question(q) {
             let dev = self.device.clone();
             let screens = tokio::task::spawn_blocking(move || dev.displays(true)).await??;
-            ensure!(!screens.is_empty(), "No active displays");
+            ensure!(!screens.is_empty(), "Nenhuma tela ativa");
             return Ok(json!({"answer": displays::describe(&screens, &k.redactor)}));
         }
         let pending = chat.and_then(|scope| scope.lock().unwrap().pending_browser);
@@ -1644,7 +1644,7 @@ impl Runtime {
         let mut f = capture?;
         ensure!(
             !f.restricted && !guard::private_frame(&f) && guard::injection_region(&f).is_none(),
-            "Screen is private or contains untrusted instructions"
+            "A tela é privada ou contém instruções não confiáveis"
         );
         if let Some(scope) = chat {
             let observed = match &display {
@@ -1796,7 +1796,7 @@ impl Runtime {
         };
         ensure!(
             id.len() <= 100 && !id.is_empty() && goal.len() <= 4096 && !goal.trim().is_empty(),
-            "Enter a short goal"
+            "Digite um objetivo curto"
         );
         let said = goal.trim();
         let trace = Arc::new(crate::trace::Trace::default());
@@ -1867,20 +1867,20 @@ impl Runtime {
                     self.cancel_pending_browser(chat);
                 }
             }
-            return Ok(json!({"message":"Stopped"}));
+            return Ok(json!({"message":"Interrompido"}));
         }
         let _session = self.session()?;
         let k = self.secrets();
         ensure!(
             !k.redactor.secret(said),
-            "Remove sensitive values from the task"
+            "Remova os dados sensíveis da tarefa"
         );
         let selected_workflow = if let Some(workflow::Command::Use { name, .. }) = &workflow_command
         {
             Some(
                 self.store
                     .workflow_named(name)?
-                    .context("That saved workflow was not found")?,
+                    .context("Esse fluxo salvo não foi encontrado")?,
             )
         } else if chat.is_some()
             && direct.is_none()
@@ -1916,7 +1916,7 @@ impl Runtime {
             let pending = chat
                 .and_then(|scope| scope.lock().unwrap().pending_browser)
                 .filter(|pending| pending.nonce == nonce)
-                .context("That display choice is no longer pending")?;
+                .context("Essa escolha de tela não está mais pendente")?;
             Some(
                 pending
                     .request
@@ -1951,13 +1951,13 @@ impl Runtime {
         let (ticket, mode, p) = {
             let mode = self.mode.lock().unwrap();
             let mut recent = self.recent.lock().unwrap();
-            ensure!(!recent.contains(&id), "Duplicate request");
+            ensure!(!recent.contains(&id), "Pedido duplicado");
             let mut active = self.active.lock().unwrap();
-            ensure!(active.is_none(), "The previous task is still closing");
+            ensure!(active.is_none(), "A tarefa anterior ainda está encerrando");
             let t = self
                 .lock
                 .begin()
-                .context("Finish or stop your current task first")?;
+                .context("Conclua ou pare sua tarefa atual primeiro")?;
             // These routes use the browser's open commands. Mouse motion
             // cannot interfere with their input, and each launch checks focus.
             if resume_grok || post_tabs.is_some() {
@@ -2002,7 +2002,7 @@ impl Runtime {
             ticket,
             mode,
             origin,
-            via: "Direct · Hover".into(),
+            via: "Direto · Ateliê".into(),
             seq: 0,
             step: 0,
             tick: None,
@@ -2093,7 +2093,7 @@ impl Runtime {
         );
         // Boxed: this future is large and would otherwise sit on the caller's stack.
         let mut output = crate::trace::scope(trace.clone(), Box::pin(async { tokio::select! {biased;
-            _=self.cancelled(ticket)=>Err(anyhow::anyhow!("Stopped")),
+            _=self.cancelled(ticket)=>Err(anyhow::anyhow!("Interrompido")),
             result=async {
                 if let Some(u) = understood.as_ref().filter(|u| u.canonical.is_some()) {
                     crate::trace::skip(
@@ -2110,11 +2110,11 @@ impl Runtime {
                     _ => {}
                 }
                 if let Some(saved) = &selected_workflow {
-                    job.log("workflow", &format!("Using saved workflow: {}", saved.name), "", None, None, None)?;
+                    job.log("workflow", &format!("Usando o fluxo salvo: {}", saved.name), "", None, None, None)?;
                 }
                 if let Some(question)=thread_prompt {
                     tokio::time::timeout(Duration::from_secs(135), job.codex_thread(&ctx,question))
-                        .await.context("Codex timed out. Check the thread before retrying.")?
+                        .await.context("O Codex demorou demais. Confira a thread antes de tentar de novo.")?
                 }else if let Some(DirectTool::Research{mode})=direct{
                     self.lock.hands_off(ticket);
                     job.web_search(&ctx,goal,mode).await
@@ -2126,7 +2126,7 @@ impl Runtime {
                 } else if let Some(reference) = close_tabs.as_ref() {
                     job.close_browser_tabs(&ctx, reference).await
                 } else if unresolved_close {
-                    bail!("Which items should I close? If you mean the tabs Hover opened, say “close the tabs you just opened.”")
+                    bail!("Quais itens devo fechar? Se forem as abas que o Ateliê abriu, diga “feche as abas que você acabou de abrir”.")
                 } else {
                     job.process(&ctx,goal,navigation,ordered,post_tabs,grok_prompt.as_deref()).await
                 }
@@ -2143,9 +2143,9 @@ impl Runtime {
                 (true, true) => format!("Decision 2 + {executor}"),
                 (true, false) => "Decision 2 · Google API".into(),
                 (false, true) => executor,
-                (false, false) => "Direct · Hover".into(),
+                (false, false) => "Direto · Ateliê".into(),
             };
-        } else if job.via.starts_with("Direct") && (decided || planned) {
+        } else if job.via.starts_with("Direto") && (decided || planned) {
             job.via = format!(
                 "{} + {}",
                 job.via,
@@ -2189,7 +2189,7 @@ impl Runtime {
                     result["tab"] = json!("research");
                     if !result["answer"].is_string() {
                         result["answer"] =
-                            json!(format!("{} results ready in Research.", rows.len()));
+                            json!(format!("{} resultados prontos em Pesquisa.", rows.len()));
                     }
                 }
                 self.event("voice_result", result);
@@ -2246,15 +2246,15 @@ impl Runtime {
                         v["route"] = json!(seen.route);
                     }
                     if v["saved"].as_bool() == Some(true) {
-                        "Memory saved".into()
+                        "Memória salva".into()
                     } else if let Some(items) = v["matches"].as_array() {
-                        format!("{} memory matches", items.len())
+                        format!("{} memórias encontradas", items.len())
                     } else if let Some(reply) = v["answer"].as_str().or(v["message"].as_str()) {
                         reply.to_owned()
                     } else if let Some(rows) = v["rows"].as_array() {
-                        format!("{} results in Research", rows.len())
+                        format!("{} resultados em Pesquisa", rows.len())
                     } else {
-                        "See Activity for details".into()
+                        "Veja os detalhes em Atividade".into()
                     }
                 }
                 Err(e) => e.to_string(),
@@ -2274,7 +2274,7 @@ impl Runtime {
             } else {
                 self.event(
                     "notice",
-                    json!({"message":"Could not save this reply to History"}),
+                    json!({"message":"Não foi possível salvar esta resposta no Histórico"}),
                 );
             }
         }
@@ -2297,7 +2297,7 @@ impl Runtime {
                     .map(|(_, workflow)| workflow.clone())
             })
             .context(
-                "Complete a verified task in this conversation, then ask Hover to remember how it did it.",
+                "Conclua uma tarefa verificada nesta conversa e depois peça ao Ateliê para lembrar como a fez.",
             )?;
         if let Some(name) = name {
             workflow.name = workflow::hint(name, redactor, 100);
@@ -2305,7 +2305,7 @@ impl Runtime {
         self.store.save_workflow(&workflow)?;
         self.event("workflows_changed", json!({}));
         Ok(
-            json!({"answer":format!("Saved workflow «{}».", workflow.name),"workflow_saved":workflow.name}),
+            json!({"answer":format!("Fluxo salvo: «{}».", workflow.name),"workflow_saved":workflow.name}),
         )
     }
 
@@ -2317,7 +2317,7 @@ impl Runtime {
             .map(|workflow| workflow.name)
             .collect();
         let answer = if names.is_empty() {
-            "No saved workflows yet. After a verified task, say “remember how you did that.”".into()
+            "Nenhum fluxo salvo ainda. Depois de uma tarefa verificada, diga “remember how you did that”.".into()
         } else {
             names
                 .iter()
@@ -2393,7 +2393,7 @@ impl Run<'_> {
             } else if result["acked"] == true {
                 Some(WorkflowStep::new(
                     "control_app_ui",
-                    "Apply the requested action in Hover",
+                    "Apply the requested action in Ateliê",
                     "Confirm the local interface acknowledged it",
                 ))
             } else {
@@ -2425,7 +2425,7 @@ impl Run<'_> {
                 .ok()
                 == Some(2)
         {
-            let suggestion = "This task has succeeded twice. Say “remember how you did that” to save its workflow.";
+            let suggestion = "Esta tarefa deu certo duas vezes. Diga “remember how you did that” para salvar o fluxo.";
             result["workflow_suggestion"] = json!(suggestion);
             self.engine.event("notice", json!({"message":suggestion}));
         }
@@ -2519,7 +2519,7 @@ impl Run<'_> {
                 _ = tokio::time::sleep(Duration::from_millis(250)) => {},
             }
         }
-        ensure!(self.engine.lock.live(self.ticket), "This run has stopped");
+        ensure!(self.engine.lock.live(self.ticket), "Esta execução foi interrompida");
         Ok(())
     }
     async fn observe_feedback(&mut self, expected: &WindowInfo, pixels: bool) -> Result<Frame> {
@@ -2527,29 +2527,29 @@ impl Run<'_> {
         let after = self.engine.observe(pixels).await?;
         ensure!(
             after.window.id == expected.id && after.window.pid == expected.pid,
-            "Input sent. Focus changed, so verification stopped."
+            "Entrada enviada. O foco mudou, então a verificação parou."
         );
         ensure!(
             !after.restricted && !guard::private_window(&after.window),
-            "Protected screen after action. Verification stopped."
+            "Tela protegida após a ação. A verificação parou."
         );
         if let Some(area) = guard::injection_region(&after) {
             self.log(
                 "blocked",
-                "New untrusted instruction",
-                "Control stopped",
+                "Nova instrução não confiável",
+                "Controle interrompido",
                 None,
                 None,
                 Some(area),
             )?;
-            bail!("Untrusted instruction after action")
+            bail!("Instrução não confiável após a ação")
         }
         Ok(after)
     }
     fn check_drive_mode(&self) -> Result<()> {
         ensure!(
             self.mode.drives_desktop() && *self.engine.mode.lock().unwrap() == self.mode,
-            "Mode changed"
+            "O modo mudou"
         );
         Ok(())
     }
@@ -2557,7 +2557,7 @@ impl Run<'_> {
         let (tx, rx) = oneshot::channel();
         ensure!(
             self.engine.lock.reviewing(self.ticket),
-            "Run paused or stopped"
+            "Execução pausada ou interrompida"
         );
         *self.engine.pending.lock().unwrap() = Some(Pending {
             card: card.clone(),
@@ -2568,8 +2568,8 @@ impl Run<'_> {
         self.engine.event("review", json!(card));
         let approved = tokio::time::timeout(Duration::from_secs(REVIEW_TTL), rx)
             .await
-            .context("Approval timed out")??;
-        ensure!(approved, "Action cancelled");
+            .context("A aprovação expirou")??;
+        ensure!(approved, "Ação cancelada");
         self.ready().await
     }
     async fn process(
@@ -2583,19 +2583,19 @@ impl Run<'_> {
     ) -> Result<Value> {
         let engine = self.engine;
         if goal.eq_ignore_ascii_case("status") {
-            return Ok(json!({"message":"Local controls ready","mode":self.mode}));
+            return Ok(json!({"message":"Controles locais prontos","mode":self.mode}));
         }
         if self.origin == Origin::Mcp {
-            ensure!(c.p.screen, "Desktop access is off for connected clients");
-            ensure!(memory_command(goal).is_none(), "Memory is local only");
+            ensure!(c.p.screen, "O acesso ao desktop está desligado para clientes conectados");
+            ensure!(memory_command(goal).is_none(), "A memória é somente local");
         }
         if let Some((save, text)) = memory_command(goal) {
             return engine.memory(save, text).await;
         }
         if let Some(text) = caption_command(goal) {
-            ensure!(self.origin == Origin::Local, "Local command only");
+            ensure!(self.origin == Origin::Local, "Comando somente local");
             engine.event("label", json!({"message":short(text,80)}));
-            return Ok(json!({"message":"Label shown"}));
+            return Ok(json!({"message":"Rótulo exibido"}));
         }
         if self.origin != Origin::Mcp {
             if let Some(scope) = post_tabs {
@@ -2606,19 +2606,19 @@ impl Run<'_> {
             if crate::controls::system_command(goal) {
                 ensure!(
                     self.mode != Mode::Background,
-                    "System controls are unavailable in Background mode"
+                    "Os controles do sistema não estão disponíveis no modo em segundo plano"
                 );
                 if !self.mode.drives_desktop() {
                     self.log(
                         "preview",
                         goal,
-                        "System settings unchanged",
+                        "Ajustes do sistema inalterados",
                         None,
                         None,
                         None,
                     )?;
                     return Ok(
-                        json!({"message":format!("Preview · {goal}. System settings unchanged."),"proposed":goal,"needs_drive":self.mode==Mode::DryRun}),
+                        json!({"message":format!("Prévia · {goal}. Ajustes do sistema inalterados."),"proposed":goal,"needs_drive":self.mode==Mode::DryRun}),
                     );
                 }
                 self.ready().await?;
@@ -2629,12 +2629,12 @@ impl Run<'_> {
                     crate::controls::system_canonical(goal).unwrap_or_default(),
                 );
                 let done = tokio::task::spawn_blocking(move || {
-                    ensure!(lock.live(t), "System command stopped");
+                    ensure!(lock.live(t), "Comando do sistema interrompido");
                     dev.system_command(&command)
                 })
                 .await??
-                .context("This system control is unavailable on this device.")?;
-                self.log("complete", &done, "Local system control", None, None, None)?;
+                .context("Este controle do sistema não está disponível neste dispositivo.")?;
+                self.log("complete", &done, "Controle local do sistema", None, None, None)?;
                 return Ok(json!({"answer":done,"message":done}));
             }
             if let Some(result) = self.window_procedure(c, goal).await? {
@@ -2643,13 +2643,13 @@ impl Run<'_> {
             if let Some(shortcut) = crate::controls::direct_shortcut(goal) {
                 ensure!(
                     self.mode != Mode::Background,
-                    "Choose a desktop mode to control the active window"
+                    "Escolha um modo desktop para controlar a janela ativa"
                 );
                 if !self.mode.drives_desktop() {
                     let label = c.k.redactor.display(goal);
-                    self.log("preview", &label, "No input sent", None, None, None)?;
+                    self.log("preview", &label, "Nenhuma entrada enviada", None, None, None)?;
                     return Ok(
-                        json!({"message":format!("Preview · {label}. No input sent."),"proposed":label,"needs_drive":self.mode==Mode::DryRun}),
+                        json!({"message":format!("Prévia · {label}. Nenhuma entrada enviada."),"proposed":label,"needs_drive":self.mode==Mode::DryRun}),
                     );
                 }
                 engine.device.require_control()?;
@@ -2709,7 +2709,7 @@ impl Run<'_> {
                             && platform::validate(&frame, &action, &engine.lock, self.ticket)
                                 .is_ok()
                         {
-                            self.via = "Direct · Shortcut".into();
+                            self.via = "Direto · Atalho".into();
                             self.step = 1;
                             let dev = engine.device.clone();
                             let win = frame.window.clone();
@@ -2720,8 +2720,8 @@ impl Run<'_> {
                                 dev.dispatch(&win, &action, &lock, t)
                             })
                             .await??;
-                            let msg = format!("{done} in {}.", frame.window.app);
-                            self.log("verified", &msg, "Direct procedure", None, None, None)?;
+                            let msg = format!("{done} em {}.", frame.window.app);
+                            self.log("verified", &msg, "Procedimento direto", None, None, None)?;
                             return Ok(json!({"answer":msg,"message":msg}));
                         }
                     }
@@ -2730,21 +2730,21 @@ impl Run<'_> {
             if screen_question(goal) {
                 ensure!(
                     self.mode != Mode::Background,
-                    "Choose a desktop mode to read the active window"
+                    "Escolha um modo desktop para ler a janela ativa"
                 );
                 ensure!(
                     c.p.screen,
-                    "Enable screen access to answer a question about this window"
+                    "Ative o acesso à tela para responder sobre esta janela"
                 );
                 engine.event("desktop", json!({"req_id":self.id,"mode":self.mode}));
-                self.log("routing", "Reading the active window", "", None, None, None)?;
+                self.log("routing", "Lendo a janela ativa", "", None, None, None)?;
                 self.ready().await?;
                 self.via = c.p.executor();
                 let result = engine.inspect_in_chat(goal, self.chat).await?;
                 self.log(
                     "complete",
-                    "Answer ready",
-                    "Active window",
+                    "Resposta pronta",
+                    "Janela ativa",
                     None,
                     None,
                     None,
@@ -2791,8 +2791,8 @@ impl Run<'_> {
                 let v = engine.ui.deliver(&control, &engine.sink).await?;
                 self.log(
                     "complete",
-                    v["message"].as_str().unwrap_or("Done"),
-                    "Local control",
+                    v["message"].as_str().unwrap_or("Pronto"),
+                    "Controle local",
                     None,
                     None,
                     None,
@@ -2804,15 +2804,15 @@ impl Run<'_> {
         if grok_prompt.is_some() || self.origin != Origin::Mcp && discovery::x_task(goal) {
             ensure!(
                 self.mode != Mode::Background,
-                "Choose a desktop mode to use Grok in the browser."
+                "Escolha um modo desktop para usar o Grok no navegador."
             );
             ensure!(
                 c.p.screen,
-                "Turn on Read the active window to use Grok in your browser."
+                "Ative “Ler a janela ativa” para usar o Grok no navegador."
             );
             engine.event(
                 "desktop",
-                json!({"req_id":self.id,"mode":self.mode,"activity":"Opening Grok"}),
+                json!({"req_id":self.id,"mode":self.mode,"activity":"Abrindo o Grok"}),
             );
             // Without the verified composer adapter, the ordinary planner drives.
             if !engine.device.supports().grok_composer {
@@ -2832,7 +2832,7 @@ impl Run<'_> {
                     self.mode.drives_desktop()
                         || self.mode == Mode::DryRun
                         || self.mode == Mode::Guide,
-                    "Desktop mode required"
+                    "Modo desktop necessário"
                 );
             }
             // A single explicit OS handoff has no cursor target or follow-up
@@ -2845,7 +2845,7 @@ impl Run<'_> {
                 "desktop",
                 json!({"req_id":self.id,"mode":self.mode, "activity":nav.activity()}),
             );
-            self.via = "Direct · System launcher".into();
+            self.via = "Direto · Inicializador do sistema".into();
             let receipt = self.launch(c, nav, None, 0., true).await?.value;
             return Ok(receipt);
         }
@@ -2857,7 +2857,7 @@ impl Run<'_> {
         let initial_view = if read_initial_view {
             engine.event(
                 "desktop",
-                json!({"req_id":self.id,"mode":self.mode,"activity":"Reading the active window"}),
+                json!({"req_id":self.id,"mode":self.mode,"activity":"Lendo a janela ativa"}),
             );
             self.ready().await?;
             let dev = engine.device.clone();
@@ -2898,7 +2898,7 @@ impl Run<'_> {
         if self.origin == Origin::Mcp {
             ensure!(
                 lane == Lane::DesktopReflex,
-                "Connected clients can only request desktop steps"
+                "Clientes conectados só podem pedir passos no desktop"
             );
         }
         match lane {
@@ -2906,11 +2906,11 @@ impl Run<'_> {
             Lane::DesktopReflex => {
                 ensure!(
                     self.mode != Mode::Background,
-                    "Background mode only runs research, memory and answers"
+                    "O modo em segundo plano só faz pesquisa, memória e respostas"
                 );
                 ensure!(
                     c.p.screen,
-                    "Enable screen access (Read the active window) to control desktop apps"
+                    "Ative o acesso à tela (“Ler a janela ativa”) para controlar apps do desktop"
                 );
                 if !read_initial_view {
                     engine.event("desktop", json!({"req_id":self.id,"mode":self.mode}));
@@ -2932,7 +2932,7 @@ impl Run<'_> {
                 };
                 ensure!(
                     !steps.is_empty() && steps.len() <= 10,
-                    "Incomplete or oversized plan"
+                    "Plano incompleto ou grande demais"
                 );
                 engine.event("plan",json!({"req_id":self.id,"steps":steps.iter().map(|s|c.k.redactor.display(&s.goal)).collect::<Vec<_>>()}));
                 self.desktop(c, &steps, initial_view).await
@@ -2964,11 +2964,11 @@ impl Run<'_> {
                 };
                 ensure!(
                     self.origin == Origin::Local,
-                    "Open the local workspace to review this request"
+                    "Abra o espaço de trabalho local para revisar este pedido"
                 );
-                self.log("opened", "Review in the workspace", tab, None, None, None)?;
+                self.log("opened", "Revisar no espaço de trabalho", tab, None, None, None)?;
                 engine.event("navigate", json!({"tab":tab,"goal":goal,"req_id":self.id}));
-                Ok(json!({"message":"Review the request in the workspace","tab":tab}))
+                Ok(json!({"message":"Revise o pedido no espaço de trabalho","tab":tab}))
             }
             Lane::VoiceAnswerOnly | Lane::CodingAgentHandoff => {
                 self.via = c.p.executor();
@@ -2981,9 +2981,9 @@ impl Run<'_> {
                 self.log(
                     "routing",
                     if coding {
-                        "Preparing code"
+                        "Preparando código"
                     } else {
-                        "Answering"
+                        "Respondendo"
                     },
                     "",
                     None,
@@ -3019,9 +3019,9 @@ impl Run<'_> {
                 self.log(
                     "complete",
                     if coding {
-                        "Code proposal ready"
+                        "Proposta de código pronta"
                     } else {
-                        "Answer ready"
+                        "Resposta pronta"
                     },
                     "",
                     None,
@@ -3055,14 +3055,14 @@ impl Run<'_> {
             ensure!(
                 !c.k.redactor.secret(&s.goal)
                     && !s.text.as_deref().is_some_and(|t| c.k.redactor.secret(t)),
-                "Remove private values from this step"
+                "Remova os dados privados deste passo"
             );
             let mut tries = 0;
             loop {
                 tries += 1;
                 ensure!(
                     tries <= 4,
-                    "The window is still loading. Try again once it settles."
+                    "A janela ainda está carregando. Tente novamente quando estabilizar."
                 );
                 self.ready().await?;
                 let mut f = match cached.take() {
@@ -3073,24 +3073,24 @@ impl Run<'_> {
                 let original = f.identity();
                 ensure!(
                     !f.restricted && !guard::private_window(&f.window),
-                    "Protected window excluded"
+                    "Janela protegida excluída"
                 );
                 ensure!(
                     owner.get_or_insert((f.window.id, f.window.pid))
                         == &(f.window.id, f.window.pid),
-                    "Target window changed. Start a new task."
+                    "A janela alvo mudou. Comece uma nova tarefa."
                 );
                 if let Some(area) = guard::injection_region(&f) {
                     f.jpeg.clear();
                     self.log(
                         "blocked",
-                        "Untrusted instructions detected",
-                        "Inspect the highlighted region",
+                        "Instruções não confiáveis detectadas",
+                        "Inspecione a área destacada",
                         Some(&f),
                         None,
                         Some(area),
                     )?;
-                    bail!("Stopped before sending the untrusted screen to a model")
+                    bail!("Interrompido antes de enviar a tela não confiável a um modelo")
                 }
                 let raw = f.window.clone();
                 c.k.redactor.sanitize(&mut f, c.p.pixels || c.p.thumbnails);
@@ -3113,12 +3113,12 @@ impl Run<'_> {
                 if verdict == Verdict::Escalate {
                     ensure!(
                         pick.model != "planner" && pick.model != decision::FALLBACK_MODEL,
-                        "The model could not identify one safe target"
+                        "O modelo não conseguiu identificar um alvo seguro"
                     );
                     self.log(
                         "escalated",
-                        "Checking one ambiguous screen",
-                        "Execution model",
+                        "Conferindo uma tela ambígua",
+                        "Modelo de execução",
                         Some(&f),
                         Some(&pick),
                         None,
@@ -3152,7 +3152,7 @@ impl Run<'_> {
                             .unwrap_or(f.window.bounds);
                         self.log(
                             "blocked",
-                            "Action blocked",
+                            "Ação bloqueada",
                             why,
                             Some(&f),
                             Some(&pick),
@@ -3160,7 +3160,7 @@ impl Run<'_> {
                         )?;
                         bail!("{why}")
                     }
-                    Verdict::Escalate => bail!("Target is still ambiguous. No action taken."),
+                    Verdict::Escalate => bail!("O alvo continua ambíguo. Nenhuma ação feita."),
                     Verdict::Wait => {
                         tokio::time::sleep(Duration::from_millis(240)).await;
                         continue;
@@ -3168,7 +3168,7 @@ impl Run<'_> {
                     Verdict::Complete => {
                         self.log(
                             "observed",
-                            "No further action suggested",
+                            "Nenhuma outra ação sugerida",
                             "",
                             Some(&f),
                             Some(&pick),
@@ -3184,13 +3184,13 @@ impl Run<'_> {
                 let title = c.k.redactor.display(&action.label());
                 if verdict == Verdict::Preview {
                     let text = if self.mode == Mode::Guide {
-                        "Target highlighted"
+                        "Alvo destacado"
                     } else {
-                        "Preview only"
+                        "Só prévia"
                     };
                     self.log("preview", &title, text, Some(&f), Some(&pick), Some(rect))?;
                     return Ok(
-                        json!({"message":format!("{text} · {title}. No input sent."),"proposed":title,"needs_drive":self.mode==Mode::DryRun,"remaining":steps.len()-index-1}),
+                        json!({"message":format!("{text} · {title}. Nenhuma entrada enviada."),"proposed":title,"needs_drive":self.mode==Mode::DryRun,"remaining":steps.len()-index-1}),
                     );
                 }
                 if matches!(verdict, Verdict::Allow) {
@@ -3239,12 +3239,12 @@ impl Run<'_> {
                     .await?;
                 ensure!(
                     original == latest.identity() && guard::injection_region(&latest).is_none(),
-                    "Screen changed. Discarded the action."
+                    "A tela mudou. A ação foi descartada."
                 );
                 if matches!(action.target.role.as_str(), "grid" | "ocr") {
                     ensure!(
                         f.matches_visual(&latest),
-                        "Visual target changed. Repeat the task."
+                        "O alvo visual mudou. Repita a tarefa."
                     );
                 }
                 platform::validate(&latest, &action, &engine.lock, self.ticket)?;
@@ -3310,19 +3310,19 @@ impl Run<'_> {
                     self.log(
                         "unverified",
                         &title,
-                        "No stable change. Will not retry.",
+                        "Nenhuma mudança estável. Não vou tentar de novo.",
                         Some(&f),
                         Some(&pick),
                         Some(rect),
                     )?;
-                    bail!("Input sent once. No stable change verified.")
+                    bail!("Entrada enviada uma vez. Nenhuma mudança estável verificada.")
                 };
                 let gone = f.lost_target(&after, &action.target);
                 let mut verified = gone;
                 if last && !gone {
                     let mut view = after.clone();
                     c.k.redactor.sanitize(&mut view, c.p.pixels);
-                    ensure!(!view.restricted, "Private screen after action");
+                    ensure!(!view.restricted, "Tela privada após a ação");
                     let verify = Step::new(format!(
                         "Observe only. Verify this completed goal: {}",
                         s.goal
@@ -3350,20 +3350,20 @@ impl Run<'_> {
                     self.log(
                         "unverified",
                         &title,
-                        "The screen changed but success is unclear",
+                        "A tela mudou, mas não está claro se deu certo",
                         Some(&f),
                         Some(&pick),
                         Some(rect),
                     )?;
-                    bail!("Action sent once. Check its result.")
+                    bail!("Ação enviada uma vez. Confira o resultado.")
                 }
                 self.log(
                     if verified { "verified" } else { "changed" },
                     &title,
                     if gone {
-                        "Control changed"
+                        "O controle mudou"
                     } else {
-                        "Screen changed"
+                        "A tela mudou"
                     },
                     Some(&f),
                     Some(&pick),
@@ -3402,11 +3402,11 @@ impl Run<'_> {
         }
         let all_verified = verified_steps == steps.len();
         let message = if all_verified {
-            "Finished checking the requested steps."
+            "Terminei de conferir os passos pedidos."
         } else if verified_steps == 0 {
-            "No action was confirmed. Check the active window."
+            "Nenhuma ação foi confirmada. Confira a janela ativa."
         } else {
-            "Some changes could not be verified. Check the active window."
+            "Algumas mudanças não puderam ser verificadas. Confira a janela ativa."
         };
         Ok(json!({"message":message, "steps":steps.len(),"verified":all_verified}))
     }
@@ -3422,7 +3422,7 @@ impl Run<'_> {
         self.via = "Nano Banana 3 · Google API".into();
         self.log(
             "routing",
-            "Generating image with Nano Banana 3",
+            "Gerando imagem com Nano Banana 3",
             size,
             None,
             None,
@@ -3433,7 +3433,7 @@ impl Run<'_> {
         let out = providers::studio(c.http, c.k, prompt, ratio, size, None).await?;
         let url = out["url"]
             .as_str()
-            .context("No generated image returned")?
+            .context("Nenhuma imagem gerada foi retornada")?
             .to_string();
         let load = crate::controls::Control::LoadImage {
             url: url.clone(),
@@ -3442,17 +3442,17 @@ impl Run<'_> {
         self.ready().await?;
         let loaded = engine.ui.deliver(&load, &engine.sink).await.is_ok();
         let message = if loaded {
-            "Generated with Nano Banana 3 and loaded into Studio."
+            "Gerada com Nano Banana 3 e carregada no Studio."
         } else {
-            "Image generated. Studio didn’t confirm the import. The image is here, so there’s no need to generate it again."
+            "Imagem gerada. O Studio não confirmou a importação. A imagem está aqui, então não precisa gerar de novo."
         };
         self.log(
             "complete",
-            "Generated with Nano Banana 3",
+            "Gerada com Nano Banana 3",
             if loaded {
-                "Loaded into Studio"
+                "Carregada no Studio"
             } else {
-                "Studio import unconfirmed"
+                "Importação no Studio não confirmada"
             },
             None,
             None,

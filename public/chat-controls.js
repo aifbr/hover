@@ -3,7 +3,7 @@ import { codexPresets, icon, option, safe } from "./layout.js";
 export function codexModelLabel(prefs) {
   return prefs.codex_preset && prefs.codex_preset !== "standard"
     ? codexPresets[prefs.codex_preset]
-    : prefs.codex_model || "Codex CLI default";
+    : prefs.codex_model || "Padrão do Codex CLI";
 }
 
 export function codexModelPicker(dialog, prefs, listModels, apply) {
@@ -15,19 +15,19 @@ export function codexModelPicker(dialog, prefs, listModels, apply) {
         ? `model:${prefs.codex_model}`
         : "default";
   dialog.innerHTML = `<form method="dialog" class="codex-dialog">
-    <h2 id="codex-chat-title">Codex model</h2>
-    <label for="codex-chat-choice">Model</label>
+    <h2 id="codex-chat-title">Modelo do Codex</h2>
+    <label for="codex-chat-choice">Modelo</label>
     <div class="choice"><select id="codex-chat-choice">
-      ${option("default", "Codex CLI default")}
+      ${option("default", "Padrão do Codex CLI")}
       ${option("astra_fast", codexPresets.astra_fast)}
       ${option("sol_ultrafast", codexPresets.sol_ultrafast)}
       ${prefs.codex_model ? option(`model:${prefs.codex_model}`, prefs.codex_model) : ""}
-      ${option("custom", "Enter a model ID…")}
+      ${option("custom", "Digitar um ID de modelo…")}
     </select>${icon("caret-down")}</div>
-    <label hidden>Model ID<input id="codex-chat-custom" maxlength="180" spellcheck="false" autocomplete="off" value="${safe(prefs.codex_model)}"></label>
-    <button type="button" class="soft" id="codex-chat-list">Load CLI models</button>
+    <label hidden>ID do modelo<input id="codex-chat-custom" maxlength="180" spellcheck="false" autocomplete="off" value="${safe(prefs.codex_model)}"></label>
+    <button type="button" class="soft" id="codex-chat-list">Carregar modelos do CLI</button>
     <p class="dialog-detail" id="codex-chat-note" role="status"></p>
-    <div class="button-row"><button class="soft push" type="button" value="cancel">Cancel</button><button class="primary" type="submit" value="apply">Use model</button></div>
+    <div class="button-row"><button class="soft push" type="button" value="cancel">Cancelar</button><button class="primary" type="submit" value="apply">Usar modelo</button></div>
   </form>`;
   const form = dialog.querySelector("form");
   const select = form.querySelector("select");
@@ -45,7 +45,7 @@ export function codexModelPicker(dialog, prefs, listModels, apply) {
   };
   load.onclick = async () => {
     load.disabled = true;
-    note.textContent = "Looking up CLI models…";
+    note.textContent = "Buscando modelos do CLI…";
     try {
       const { models } = await listModels();
       if (!form.isConnected) return;
@@ -62,7 +62,7 @@ export function codexModelPicker(dialog, prefs, listModels, apply) {
       }
       note.textContent = models?.length
         ? ""
-        : "The CLI returned no model list. Enter a model ID if you know it.";
+        : "O CLI não retornou uma lista de modelos. Digite um ID se você souber.";
     } catch (error) {
       if (form.isConnected) note.textContent = String(error?.message || error);
     } finally {

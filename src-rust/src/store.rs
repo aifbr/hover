@@ -157,7 +157,7 @@ impl Store {
                         && r.reason.is_empty()
                         && last.sequence > 1
                     {
-                        turns.push(json!({"id":r.req_id,"at":r.at,"goal":r.message,"via":"Earlier activity",
+                        turns.push(json!({"id":r.req_id,"at":r.at,"goal":r.message,"via":"Atividade anterior",
                             "text":format!("{} · {} {}",last.phase,last.message,last.reason).trim(),
                             "error": matches!(last.phase.as_str(),"stopped"|"unverified"|"dispatched")}));
                     }
@@ -187,7 +187,7 @@ impl Store {
         let text = text.trim();
         ensure!(
             !text.is_empty() && text.len() <= 4096,
-            "Keep a memory under 4 KB"
+            "Mantenha a memória abaixo de 4 KB"
         );
         let blob = encode_embedding(embedding);
         c.prepare_cached("INSERT INTO facts(body,created,embedding) VALUES(?1,?2,?3) ON CONFLICT(body) DO UPDATE SET embedding=excluded.embedding")?
@@ -333,10 +333,10 @@ impl Store {
                 && !workflow.steps.is_empty()
                 && workflow.steps.len() <= 24
                 && workflow.follow_up.len() <= 24,
-            "Invalid saved workflow"
+            "Fluxo salvo inválido"
         );
         let payload = serde_json::to_string(workflow)?;
-        ensure!(payload.len() <= 20_000, "Keep the workflow under 20 KB");
+        ensure!(payload.len() <= 20_000, "Mantenha o fluxo abaixo de 20 KB");
         self.conn
             .lock()
             .unwrap()
@@ -428,7 +428,7 @@ impl Store {
         for item in items {
             let (id, title) = item?;
             let filled = title.is_some();
-            chats.push(json!({"id":id,"filled":filled,"title":title.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| "Current chat".into())}));
+            chats.push(json!({"id":id,"filled":filled,"title":title.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| "Conversa atual".into())}));
         }
         Ok(json!({"active":active,"chats":chats}))
     }
@@ -461,7 +461,7 @@ impl Store {
         Ok(list)
     }
     pub fn cost(&self, model: &str, input: u64, output: u64, cost: f64) -> Result<()> {
-        ensure!(cost.is_finite() && cost >= 0., "Invalid usage cost");
+        ensure!(cost.is_finite() && cost >= 0., "Custo de uso inválido");
         let day = utc_today();
         self.conn
             .lock()

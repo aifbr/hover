@@ -48,9 +48,9 @@ impl std::fmt::Display for Failure {
         match self {
             Self::Blocked => write!(
                 f,
-                "Decision 2 refused this content under its safety rules. Nothing was sent."
+                "O Decision 2 recusou este conteúdo pelas regras de segurança dele. Nada foi enviado."
             ),
-            Self::Unavailable(why) => write!(f, "Decision 2 did not answer ({why})"),
+            Self::Unavailable(why) => write!(f, "O Decision 2 não respondeu ({why})"),
         }
     }
 }

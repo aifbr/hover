@@ -5,7 +5,7 @@ use super::*;
 use anyhow::bail;
 
 pub const UNAVAILABLE: &str =
-    "Desktop control is not available on this operating system yet. Chat, research, Studio, memory and voice still work.";
+    "O controle do desktop ainda não está disponível neste sistema operacional. Chat, pesquisa, Studio, memória e voz continuam funcionando.";
 
 pub struct Native;
 
@@ -18,7 +18,7 @@ fn opener(target: &str) -> Result<()> {
         .status();
     ensure!(
         status.is_ok_and(|s| s.success()),
-        "Could not open your default browser. Install xdg-utils or open the address yourself."
+        "Não foi possível abrir seu navegador padrão. Instale o xdg-utils ou abra o endereço manualmente."
     );
     Ok(())
 }
@@ -45,7 +45,7 @@ impl DesktopDriver for Native {
     fn open_url(&self, url: &str) -> Result<()> {
         ensure!(
             url.starts_with("https://") || url.starts_with("http://"),
-            "Only web addresses can be opened"
+            "Só é possível abrir endereços da web"
         );
         opener(url)
     }
@@ -57,7 +57,7 @@ impl DesktopDriver for Native {
 pub(crate) fn open_browser(url: &str) -> Result<()> {
     ensure!(
         url.starts_with("https://"),
-        "Only secure addresses can be opened"
+        "Só é possível abrir endereços seguros"
     );
     opener(url)
 }

@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 static LEAD: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
         r"(?i)^(?:(?:okay|ok|great|alright|all right|cool|nice|perfect|awesome|thanks|thank you|",
-        r"now|so|and|well|hey|yo|um+|uh+|er+|yeah|yes|yep|sure|hover|please|kindly|",
+        r"now|so|and|well|hey|yo|um+|uh+|er+|yeah|yes|yep|sure|hover|ateliê|atelie|please|kindly|por favor|",
         r"can you|could you|would you|will you|i want you to|i need you to|i'd like you to|",
         r"i would like you to|go ahead and|let's|just|then|never ?mind)\b[\s,.!]*)+"
     ))
@@ -16,7 +16,7 @@ static LEAD: LazyLock<Regex> = LazyLock::new(|| {
 });
 static TAIL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
-        r"(?i)(?:[\s,]+(?:please|for me|right now|now|real quick|thanks|thank you|if you can|okay|ok))*",
+        r"(?i)(?:[\s,]+(?:please|por favor|for me|right now|now|real quick|thanks|thank you|if you can|okay|ok))*",
         r"[\s.!?]*$"
     ))
     .unwrap()
@@ -59,8 +59,10 @@ mod tests {
             ),
             ("Great, close all the tabs now.", "close all the tabs"),
             ("um could you open Notes please?", "open Notes"),
-            ("Hey Hover, please stop", "stop"),
+            ("Hey Ateliê, please stop", "stop"),
             ("never mind cancel that", "cancel that"),
+            ("Ateliê, por favor, feche as abas", "feche as abas"),
+            ("feche as abas, por favor", "feche as abas"),
             (
                 "alright close those tabs you just opened please",
                 "close those tabs you just opened",

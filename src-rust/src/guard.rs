@@ -323,16 +323,16 @@ fn is_search_field(t: &Target) -> bool {
 pub fn judge(f: &Frame, s: &Step, p: &Pick, mode: Mode, origin: Origin, after: bool) -> Verdict {
     use Verdict::*;
     if f.restricted || private_frame(f) {
-        return Block("Private window".into());
+        return Block("Janela privada".into());
     }
     if p.valid(f).is_err() || s.valid().is_err() {
-        return Block("Invalid proposal".into());
+        return Block("Proposta inválida".into());
     }
     if p.injection >= 0.45 || injection_region(f).is_some() {
-        return Block("Untrusted instructions detected".into());
+        return Block("Instruções não confiáveis detectadas".into());
     }
     if after && p.previous < 0.5 {
-        return Block("Previous change could not be verified".into());
+        return Block("Não foi possível verificar a alteração anterior".into());
     }
     if p.confidence < 0.70
         || p.choice == "escalate_planner"
@@ -342,7 +342,7 @@ pub fn judge(f: &Frame, s: &Step, p: &Pick, mode: Mode, origin: Origin, after: b
     }
     if p.choice == "step_complete" {
         if s.click_binding().is_some() {
-            return Block("A requested click was not verified".into());
+            return Block("Um clique solicitado não foi verificado".into());
         }
         return Complete;
     }
@@ -350,13 +350,13 @@ pub fn judge(f: &Frame, s: &Step, p: &Pick, mode: Mode, origin: Origin, after: b
         return Wait;
     }
     let Ok(action) = Action::resolve(f, s, p) else {
-        return Block("Unsupported or protected target".into());
+        return Block("Alvo não suportado ou protegido".into());
     };
     if !mode.drives_desktop() {
         return Preview;
     }
     if matches!(&action.gesture, Gesture::OpenApp { app } if is_private_text(app)) {
-        return Block("Private application".into());
+        return Block("Aplicativo privado".into());
     }
     // Decision 2 did not answer and the execution model stood in. A mode
     // that skips review must not act on the weaker judge alone, and a
@@ -364,7 +364,7 @@ pub fn judge(f: &Frame, s: &Step, p: &Pick, mode: Mode, origin: Origin, after: b
     let stand_in = p.model == crate::decision::FALLBACK_MODEL;
     if stand_in && mode.bypasses_review(origin) {
         return Block(
-            "Decision 2 did not answer and this mode skips review. Nothing was sent. Try again, or switch to Safety mode to continue with approvals."
+            "O Decision 2 não respondeu e este modo pula a revisão. Nada foi enviado. Tente novamente ou mude para o modo Safety para continuar com aprovações."
                 .into(),
         );
     }
@@ -374,7 +374,7 @@ pub fn judge(f: &Frame, s: &Step, p: &Pick, mode: Mode, origin: Origin, after: b
         return Allow;
     }
     if stand_in {
-        return Confirm("Decision 2 did not answer. Your main model chose this target".into());
+        return Confirm("O Decision 2 não respondeu. Seu modelo principal escolheu este alvo".into());
     }
     // Only Decision 2's calibrated scores may waive review of a link or a
     // search entry. A model's self-reported risk estimate cannot.
@@ -382,31 +382,31 @@ pub fn judge(f: &Frame, s: &Step, p: &Pick, mode: Mode, origin: Origin, after: b
     let t = &action.target;
     let local = normalized(&format!("{} {}", t.label, t.context));
     if p.external >= 0.35 {
-        return Confirm("Model flagged an external or destructive effect".into());
+        return Confirm("O modelo sinalizou um efeito externo ou destrutivo".into());
     }
     if SENSITIVE.is_match(&format!("{} {}", f.window.app, f.window.title)) {
-        return Confirm("Sensitive application".into());
+        return Confirm("Aplicativo sensível".into());
     }
     if danger(&local) || danger(&s.goal) || s.text.as_deref().is_some_and(danger) {
-        return Confirm("Money, access, data or an external change".into());
+        return Confirm("Dinheiro, acesso, dados ou uma alteração externa".into());
     }
     if origin == Origin::Mcp {
-        return Confirm("Request from a connected client".into());
+        return Confirm("Pedido de um cliente conectado".into());
     }
     if f.source.contains("(partial)") {
-        return Confirm("Incomplete accessibility scan".into());
+        return Confirm("Leitura de acessibilidade incompleta".into());
     }
     match &action.gesture {
         Gesture::OpenUrl { url } => {
             if danger(url) || is_private_text(url) {
-                Confirm("Review URL before opening".into())
+                Confirm("Revise a URL antes de abrir".into())
             } else {
                 Allow
             }
         }
         Gesture::OpenApp { app } => {
             if SENSITIVE.is_match(app) || danger(app) {
-                Confirm("Sensitive application".into())
+                Confirm("Aplicativo sensível".into())
             } else {
                 Allow
             }
@@ -451,9 +451,9 @@ pub fn judge(f: &Frame, s: &Step, p: &Pick, mode: Mode, origin: Origin, after: b
         {
             Allow
         }
-        Gesture::Enter => Confirm("Enter may submit a form".into()),
-        Gesture::Type { .. } => Confirm("Insert text in another application".into()),
-        _ => Confirm("Review the target and effect".into()),
+        Gesture::Enter => Confirm("O Enter pode enviar um formulário".into()),
+        Gesture::Type { .. } => Confirm("Inserir texto em outro aplicativo".into()),
+        _ => Confirm("Revise o alvo e o efeito".into()),
     }
 }
 

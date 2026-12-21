@@ -30,7 +30,7 @@ impl Page {
 pub(super) struct StoreDenied;
 impl std::fmt::Display for StoreDenied {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Best Buy declined the live page request.")
+        f.write_str("A Best Buy recusou o pedido da página ao vivo.")
     }
 }
 impl std::error::Error for StoreDenied {}
@@ -51,7 +51,7 @@ impl Catalog {
     pub(super) fn open(app: &AppHandle, search: Url) -> Result<Self> {
         ensure!(
             search.origin().ascii_serialization() == ORIGIN && search.path() == "/en-ca/search",
-            "Expected a public store search"
+            "Era esperada uma busca pública na loja"
         );
         // WebKit unregisters destroyed windows on its event loop. Reusing
         // the old label would race that callback on a second request.
@@ -64,7 +64,7 @@ impl Catalog {
         let allowed = Arc::new(RwLock::new(search.clone()));
         let routes = allowed.clone();
         let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(search.clone()))
-            .title("www.bestbuy.ca  ·  Finding products")
+            .title("www.bestbuy.ca  ·  Procurando produtos")
             .inner_size(1180., 800.)
             .min_inner_size(710., 530.)
             .center()
@@ -78,7 +78,7 @@ impl Catalog {
             .on_new_window(|_, _| NewWindowResponse::Deny)
             .on_download(|_, _| false)
             .build()
-            .context("Could not open the private store view")?;
+            .context("Não foi possível abrir a visualização privada da loja")?;
         Ok(Self {
             window,
             current: search,
@@ -110,10 +110,10 @@ impl Catalog {
             .eval_with_callback(call, move |s| {
                 let _ = tx.try_send(s);
             })
-            .context("The store window was closed")?;
+            .context("A janela da loja foi fechada")?;
         let mut raw = match tokio::time::timeout(Duration::from_millis(1250), rx.recv())
             .await
-            .context("The store stopped responding")?
+            .context("A loja parou de responder")?
         {
             Some(s) => s,
             None => {
@@ -121,7 +121,7 @@ impl Catalog {
                 if self.window.is_visible().unwrap_or(false) {
                     return Ok(Value::Null);
                 }
-                bail!("The store window was closed")
+                bail!("A janela da loja foi fechada")
             }
         };
         let missing = serde_json::from_str::<Value>(&raw)
@@ -138,31 +138,31 @@ impl Catalog {
                         let _ = tx2.try_send(s);
                     },
                 )
-                .context("The store window was closed")?;
+                .context("A janela da loja foi fechada")?;
             raw = match tokio::time::timeout(Duration::from_millis(1250), rx2.recv())
                 .await
-                .context("The store stopped responding")?
+                .context("A loja parou de responder")?
             {
                 Some(s) => s,
                 None => {
                     if self.window.is_visible().unwrap_or(false) {
                         return Ok(Value::Null);
                     }
-                    bail!("The store window was closed")
+                    bail!("A janela da loja foi fechada")
                 }
             };
         }
-        ensure!(raw.len() < 90_000, "Unexpected page result");
+        ensure!(raw.len() < 90_000, "Resultado de página inesperado");
         let mut response: Value = serde_json::from_str(&raw).unwrap_or_default();
         ensure!(
             response["failed"] != true,
-            "The store changed its page layout"
+            "A loja mudou o layout da página"
         );
         let result = response["payload"].take();
         if !result.is_null() {
             ensure!(
                 matches_url(&self.window.url()?, &self.current),
-                "The product page changed"
+                "A página do produto mudou"
             );
         }
         if result["storeDenied"] == true {
@@ -204,7 +204,7 @@ impl Catalog {
     pub(super) fn open_item(&mut self, item: &Item) -> Result<()> {
         ensure!(
             product_path(&item.path) && matches_url(&self.window.url()?, &self.current),
-            "The search page changed"
+            "A página de busca mudou"
         );
         let next = Url::parse(&format!("{ORIGIN}{}", item.path))?;
         *self.allowed.write().unwrap() = next.clone();

@@ -357,18 +357,18 @@ void rd_source_display_picker(const char *nonce, uint32_t reference, RDDisplayPi
             chip.contentView.layer.borderColor = accent.CGColor;
             chip.contentView.layer.borderWidth = 2.;
             chip.contentView.layer.cornerRadius = 12.;
-            NSString *name = display == reference ? @"Hover last looked here"
-                : (display == CGMainDisplayID() ? @"Main display" : @"Secondary display");
+            NSString *name = display == reference ? @"Onde o Ateliê olhou por último"
+                : (display == CGMainDisplayID() ? @"Tela principal" : @"Tela secundária");
             NSTextField *label = [NSTextField labelWithString:name];
             label.frame = NSMakeRect(11., 31., 226., 15.);
             label.alignment = NSTextAlignmentCenter;
             label.font = [NSFont systemFontOfSize:11. weight:NSFontWeightMedium];
             [chip.contentView addSubview:label];
-            NSButton *choose = [NSButton buttonWithTitle:@"Use this display" target:displayPicker action:@selector(choose:)];
+            NSButton *choose = [NSButton buttonWithTitle:@"Usar esta tela" target:displayPicker action:@selector(choose:)];
             choose.frame = NSMakeRect(12., 5., 224., 24.);
             choose.bezelStyle = NSBezelStyleRounded;
             choose.tag = display;
-            choose.accessibilityLabel = [NSString stringWithFormat:@"Use this display: %@", name];
+            choose.accessibilityLabel = [NSString stringWithFormat:@"Usar esta tela: %@", name];
             [chip.contentView addSubview:choose];
             [displayPicker.panels addObject:chip];
             [chip orderFrontRegardless];

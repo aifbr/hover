@@ -45,16 +45,16 @@ fn index_report(title: &str, count: usize) -> String {
         .or_else(|| lead.strip_suffix(" for"))
         .unwrap_or(lead);
     let description = if count == 1 {
-        format!("one possible match, {lead}")
+        format!("uma possível opção, {lead}")
     } else {
-        format!("{count} possible matches, including {lead}")
+        format!("{count} possíveis opções, incluindo {lead}")
     };
-    format!("Best Buy declined the live page. Firecrawl found {description}. Prices, stock and customer reviews are unconfirmed.")
+    format!("A Best Buy recusou a página ao vivo. O Firecrawl encontrou {description}. Preços, estoque e avaliações de clientes não foram confirmados.")
 }
 
 fn unavailable(reason: &str) -> Value {
     json!({"store_unavailable":true,"verified":false,"answer":format!(
-        "Best Buy declined the live page. {reason} I couldn't verify prices or customer reviews."),
+        "A Best Buy recusou a página ao vivo. {reason} Não consegui verificar preços nem avaliações de clientes."),
         "retry":false})
 }
 
@@ -70,14 +70,14 @@ impl Run<'_> {
         self.via = "Best Buy Canada".into();
         self.log(
             "observed",
-            "Live store unavailable",
-            "Best Buy declined the live page. No retry.",
+            "Loja ao vivo indisponível",
+            "A Best Buy recusou a página ao vivo. Sem nova tentativa.",
             None,
             None,
             None,
         )?;
         if c.k.need("firecrawl").is_err() {
-            return Ok(unavailable("Firecrawl isn't connected."));
+            return Ok(unavailable("O Firecrawl não está conectado."));
         }
         c.p.require_network()?;
         self.via = "Firecrawl Search".into();
@@ -87,8 +87,8 @@ impl Run<'_> {
         );
         self.log(
             "research",
-            "Searching with Firecrawl",
-            "Public product matches only",
+            "Pesquisando com o Firecrawl",
+            "Só resultados públicos de produtos",
             None,
             None,
             None,
@@ -101,11 +101,11 @@ impl Run<'_> {
         let response = api.find_sources(&query, 8).await;
         self.ready().await?;
         let Ok(pages) = response else {
-            return Ok(unavailable("Firecrawl couldn't retrieve search results."));
+            return Ok(unavailable("O Firecrawl não conseguiu obter resultados de busca."));
         };
         let mut rows = candidates(req, pages, &c.k.redactor);
         if rows.is_empty() {
-            return Ok(unavailable("Firecrawl found no matching product links."));
+            return Ok(unavailable("O Firecrawl não encontrou links de produtos correspondentes."));
         }
         // Select an existing title, never a generated product, price or URL.
         let mut ranked = false;
@@ -118,8 +118,8 @@ impl Run<'_> {
             if let Some(vote) = vote {
                 self.log_vote(
                     "Firecrawl",
-                    "Checking product matches",
-                    "Decision 2 · title relevance",
+                    "Conferindo produtos correspondentes",
+                    "Decision 2 · relevância do título",
                     &vote,
                 )?;
                 if let Some(at) = chosen(&vote, rows.len()) {
@@ -132,7 +132,7 @@ impl Run<'_> {
         let count = rows.len();
         let mut report = index_report(lead, count);
         if req.ceiling.is_some() {
-            report.push_str(" I couldn't confirm the price limit.")
+            report.push_str(" Não consegui confirmar o limite de preço.")
         }
         let links = rows
             .iter()
@@ -168,8 +168,8 @@ impl Run<'_> {
             .event("navigate", json!({"tab":"research","req_id":self.id}));
         self.log(
             "complete",
-            "Search results only",
-            "Live listing and reviews unconfirmed",
+            "Só resultados de busca",
+            "Anúncio ao vivo e avaliações não confirmados",
             None,
             None,
             None,
@@ -184,9 +184,9 @@ mod tests {
     #[test]
     fn index_matches_are_same_store_products_without_tracking_links_or_duplicates() {
         assert!(index_report("Maple headphones with ...", 1)
-            .contains("one possible match, Maple headphones."));
+            .contains("uma possível opção, Maple headphones."));
         assert!(index_report("Maple hotspot...", 4)
-            .contains("4 possible matches, including Maple hotspot."));
+            .contains("4 possíveis opções, incluindo Maple hotspot."));
         let req = Request::parse("Find me a hotspot at Best Buy Canada").unwrap();
         let mask = guard::Redactor::new(vec!["private-marker".into()]);
         let path = "/en-ca/product/mobile-hotspot/12345678";

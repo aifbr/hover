@@ -9,30 +9,30 @@ const mix = (a, b, t) => a + (b - a) * t
 
 const CHANNEL_PALETTES = {
   input: {
-    top: [186, 230, 253],
-    mid: [56, 189, 248],
-    bot: [2, 132, 199],
-    glow: [56, 189, 248],
-    rest: [125, 211, 252],
+    top: [244, 243, 240],
+    mid: [169, 167, 161],
+    bot: [92, 90, 85],
+    glow: [169, 167, 161],
+    rest: [214, 211, 204],
   },
   output: {
-    top: [237, 233, 254],
-    mid: [167, 139, 250],
-    bot: [124, 58, 237],
-    glow: [167, 139, 250],
-    rest: [196, 181, 253],
+    top: [244, 220, 207],
+    mid: [209, 111, 59],
+    bot: [135, 79, 49],
+    glow: [209, 111, 59],
+    rest: [216, 165, 138],
   },
 }
 
 const azure = [
-  [0, '#598ee000'], [0.09, '#598ee032'], [0.19, '#598ee0bb'], [0.31, '#77caed'],
-  [0.38, '#77caed'], [0.48, '#598ee0'], [0.56, '#598ee08c'], [0.67, '#77caed'],
-  [0.75, '#366bb4'], [0.86, '#598ee0ac'], [0.96, '#598ee029'], [1, '#598ee000'],
+  [0, '#c7754800'], [0.09, '#c7754832'], [0.19, '#c77548bb'], [0.31, '#bb673a'],
+  [0.38, '#bb673a'], [0.48, '#c77548'], [0.56, '#c775488c'], [0.67, '#bb673a'],
+  [0.75, '#cf8963'], [0.86, '#c77548ac'], [0.96, '#c7754829'], [1, '#c7754800'],
 ]
 const pearl = [
-  [0, '#598ee000'], [0.12, '#598ee034'], [0.27, '#366bb48a'], [0.38, '#77caed'],
-  [0.49, '#598ee0c2'], [0.58, '#598ee03e'], [0.69, '#366bb4db'], [0.78, '#77caed'],
-  [0.89, '#366bb478'], [1, '#598ee000'],
+  [0, '#c7754800'], [0.12, '#c7754834'], [0.27, '#cf89638a'], [0.38, '#bb673a'],
+  [0.49, '#c77548c2'], [0.58, '#c775483e'], [0.69, '#cf8963db'], [0.78, '#bb673a'],
+  [0.89, '#cf896378'], [1, '#c7754800'],
 ]
 
 const cacheMap = new WeakMap()
@@ -47,9 +47,9 @@ function getCache(canvas, g, w, h, d, style) {
   let c = cacheMap.get(canvas)
   if (c && c.w === w && c.h === h && c.d === d && c.style === style) return c
   const glow = g.createRadialGradient(0.54, 0.48, 0, 0.54, 0.48, 0.47)
-  glow.addColorStop(0, '#6cbff831')
-  glow.addColorStop(0.5, '#78b9ee18')
-  glow.addColorStop(1, '#89b2ec00')
+  glow.addColorStop(0, '#bb673a31')
+  glow.addColorStop(0.5, '#bb673a18')
+  glow.addColorStop(1, '#bb673a00')
   const frontGrad = g.createLinearGradient(0, 0, w, 0)
   for (const [position, color] of azure) frontGrad.addColorStop(position, color)
   const backGrad = g.createLinearGradient(0, 0, w, 0)
@@ -64,7 +64,7 @@ function getCache(canvas, g, w, h, d, style) {
       dg.setTransform(d, 0, 0, d, 0, 0)
       let seed = 871
       const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
-      dg.fillStyle = '#5c9bd4'
+      dg.fillStyle = '#c7784d'
       for (let i = 0; i < 610; i++) {
         const x = random()
         const alpha = Math.sin(x * Math.PI) ** 2
@@ -265,7 +265,7 @@ function paintFilaments(g, w, h, heights, peaks, restHeights, powers, style, act
       const capYTop = cy - pk / 2 - 5.2
       const capYBot = cy + pk / 2 + 2.8
       const capW = Math.max(2.6, barW - 0.8)
-      g.fillStyle = `rgba(245,250,255,${capAlpha.toFixed(3)})`
+      g.fillStyle = `rgba(250,248,244,${capAlpha.toFixed(3)})`
       g.shadowColor = rgb(pal.glow, capAlpha * 0.85)
       g.shadowBlur = 6
       g.beginPath()
@@ -419,9 +419,9 @@ export function soundField(canvas, style, read) {
       const surface = sizeCanvas(canvas, cw, ch)
       if (surface) {
         if (compact) {
-          paintCompactBars(surface.g, surface.w, surface.h, powers, text === 'Speaking')
+          paintCompactBars(surface.g, surface.w, surface.h, powers, text === 'Falando')
         } else {
-          const filamentStyle = style === 'ribbon' ? (text === 'Speaking' ? 'output' : 'input') : style
+          const filamentStyle = style === 'ribbon' ? (text === 'Falando' ? 'output' : 'input') : style
           paintFilaments(
             surface.g,
             surface.w,

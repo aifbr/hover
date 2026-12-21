@@ -282,7 +282,7 @@ async fn cancelled_provider_check_releases_profile_and_never_saves_its_draft() {
             )
             .await
             .unwrap_err();
-        assert!(err.to_string().contains("Device only"));
+        assert!(err.to_string().contains("Só no dispositivo"));
     }
     assert!(rt
         .collect("https://example.com", "scrape", 1, "", Origin::Mcp)
